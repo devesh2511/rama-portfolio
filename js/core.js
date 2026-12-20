@@ -31,11 +31,19 @@
       els.forEach(markIn);
       return;
     }
+    // In view = 20% of the element visible, or (for elements much taller than the screen,
+    // which can never be 20% visible) a third of the viewport filled by it.
+    var steps = [];
+    for (var s = 0; s <= 20; s++) steps.push(s / 100);
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        if (en.isIntersecting) { markIn(en.target); io.unobserve(en.target); }
+        if (!en.isIntersecting) return;
+        var vh = en.rootBounds ? en.rootBounds.height : window.innerHeight;
+        if (en.intersectionRatio >= 0.2 || en.intersectionRect.height >= vh / 3) {
+          markIn(en.target); io.unobserve(en.target);
+        }
       });
-    }, { threshold: 0.2 });
+    }, { threshold: steps });
     els.forEach(function (el) { io.observe(el); });
   };
 
@@ -133,8 +141,10 @@
       ticking = false;
       var r = el.getBoundingClientRect();
       var vh = window.innerHeight;
-      var p = mode === "pin"
-        ? -r.top / Math.max(1, r.height - vh)
+      // a "pin" stage that is no taller than the screen (short landscape screens) does not pin,
+      // so it falls back to progress through the viewport
+      var p = mode === "pin" && r.height - vh > 40
+        ? -r.top / (r.height - vh)
         : (vh - r.top) / (vh + r.height);
       cb(Math.min(1, Math.max(0, p)));
     }

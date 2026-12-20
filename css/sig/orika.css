@@ -13,6 +13,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   max-width: 1400px;
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 3rem) var(--gutter);
@@ -72,6 +73,15 @@
   .fold-panel { width: min(100%, 300px); min-height: calc(8 * 30px); }
   .fold-row { height: calc(30px * (1 - .82 * var(--fold))); }
   .fold-frames { width: auto; height: 100%; max-height: 48vh; }
+  .fold-hint { display: none; }
+}
+
+/* short screens (landscape phones): no pinning; the panel folds as it passes, photos side by side */
+@media (max-height: 500px) {
+  .fold-stage { height: auto; }
+  .fold-inner { position: static; height: auto; overflow: visible; }
+  .fold-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: .6rem; aspect-ratio: auto; width: 100%; height: auto; max-height: none; }
+  .fold-frame { position: static; opacity: 1; height: auto; }
   .fold-hint { display: none; }
 }
 

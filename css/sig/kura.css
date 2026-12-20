@@ -13,6 +13,7 @@
   position: sticky;
   top: 0;
   height: 100vh;
+  height: 100svh;
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: clamp(1.2rem, 4vw, 4rem);
@@ -95,6 +96,15 @@
   .shell-inner { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 1rem; }
   .shell-frames { width: min(52vw, 200px); }
   .kura-problems { grid-template-columns: 1fr; }
+}
+
+/* short screens (landscape phones): no pinning; the shell closes as it passes, photos side by side */
+@media (max-height: 500px) {
+  .shell-stage { height: auto; }
+  .shell-inner { position: static; height: auto; overflow: visible; }
+  .shell { max-height: none; }
+  .shell-frames { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; aspect-ratio: auto; width: 100%; }
+  .shell-frames .fold-frame { position: static; opacity: 1; height: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {

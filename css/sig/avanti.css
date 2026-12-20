@@ -55,9 +55,12 @@
   transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg));
   transition: transform 450ms var(--ease-out) 500ms, opacity 200ms linear 500ms;
 }
-.fan-card:nth-child(1) { --tx: -62%; --rot: -14deg; }
+.fan-card:nth-child(1) { --tx: -72%; --rot: -14deg; }
 .fan-card:nth-child(2) { --tx: 0%; --rot: 0deg; z-index: 2; }
-.fan-card:nth-child(3) { --tx: 62%; --rot: 14deg; }
+.fan-card:nth-child(3) { --tx: 72%; --rot: 14deg; }
+/* the middle card covers the inner edge of the side cards, so their labels sit on the outer edge */
+.fan-card:nth-child(1) span { text-align: start; }
+.fan-card:nth-child(3) span { text-align: end; }
 .fan-card img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 3px; background: #fff; min-height: 0; }
 .fan-card span {
   font-family: var(--font-mono);

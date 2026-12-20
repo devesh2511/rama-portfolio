@@ -244,7 +244,7 @@ body.mat { background-attachment: local; }
 
 @media (max-width: 900px) {
   .sheet-intro, .sheet-edu, .sheet-exp, .sheet-tools { grid-column: 1 / -1; }
-  .sheet { transform: none; }
+  .sheet { transform: none; grid-template-columns: minmax(0, 1fr); }
 }
 
 /* ---------- contact ---------- */

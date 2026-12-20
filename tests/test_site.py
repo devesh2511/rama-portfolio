@@ -245,12 +245,19 @@ class TestBench(unittest.TestCase):
         for s in ("Footwear Design & Development Institute", "THE PAR LIFE", "VERO MODA", "AVARTH", "Rhino"):
             self.assertIn(s, about)
 
-    def test_contact_placeholders(self):
+    def test_contact_links_are_real(self):
         contact = [n for n in self.root.iter() if n.attrs.get("id") == "contact"][0]
-        links = [a for a in contact.find_all(by_tag("a")) if re.match(r"^(mailto:|https?:)", a.attrs.get("href", ""))]
-        self.assertGreaterEqual(len(links), 3)
-        for a in links:
-            self.assertIn("data-placeholder", a.attrs, a.attrs.get("href"))
+        hrefs = {a.attrs.get("href") for a in contact.find_all(by_tag("a"))}
+        for href in (
+            "mailto:ramashahane78149@gmail.com",
+            "tel:+917744092308",
+            "https://www.linkedin.com/in/rama-shahane-816487392/",
+            "https://www.instagram.com/ramaa.s14/",
+        ):
+            self.assertIn(href, hrefs)
+        self.assertNotIn("data-placeholder", read("index.html"))
+        self.assertNotIn("example.com", read("index.html"))
+        self.assertNotIn("your-handle", read("index.html"))
 
     def test_eager_image_weight(self):
         total = 0
@@ -411,6 +418,24 @@ class TestSite(unittest.TestCase):
             page = "work/" + nxt
         self.assertEqual(page, "work/mycela.html")
         self.assertEqual(sorted(seen), sorted(PAGES[1:]))
+
+    def test_cdn_script_does_not_block_site_scripts(self):
+        # a deferred CDN script holds back DOMContentLoaded and every script after it
+        for p in PAGES:
+            tags = re.findall(r"<script\b[^>]*cdn\.jsdelivr\.net[^>]*>", read(p))
+            self.assertTrue(tags, p)
+            for t in tags:
+                self.assertRegex(t, r"\basync\b", p)
+                self.assertNotRegex(t, r"\bdefer\b", p)
+
+    def test_scroll_readouts_are_not_live_regions(self):
+        # readouts rewritten on every scroll frame must not be announced by screen readers
+        for p in PAGES:
+            for tag in re.findall(r"<output\b[^>]*>", read(p)):
+                self.assertIn('aria-live="off"', tag, p)
+            for m in re.finditer(r"<[^>]*\b(?:fold-volume|shell-state)\b[^>]*>", read(p)):
+                self.assertNotRegex(m.group(0), r"aria-live=\"(polite|assertive)\"|role=\"status\"", p)
+            self.assertNotRegex(read(p), r"<output\b(?![^>]*aria-live=\"off\")", p)
 
 
 if __name__ == "__main__":

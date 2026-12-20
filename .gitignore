@@ -1,0 +1,6 @@
+.superpowers/
+.audit/
+__pycache__/
+/docs
+claude.md
+/assets
