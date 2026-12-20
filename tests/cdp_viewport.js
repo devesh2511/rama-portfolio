@@ -186,7 +186,7 @@ async function main() {
     })()`);
     check(`mycela spores show before the photo at ${w}x${h}`, during.sawSpores, JSON.stringify(during));
     check(`mycela spore canvas lines up with the bag at ${w}x${h}`, during.aligned === true);
-    await sleep(1600);
+    await sleep(2200);
     const r = await evaluate(`(async () => {
       scrollTo(0, 0); ${twoFrames}
       const stage = document.querySelector('.bag-stage'), img = document.querySelector('.bag-cutout');
@@ -215,6 +215,21 @@ async function main() {
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
+  // the spore print must also run when the page is opened straight from disk (file://), where pixels can't be read back
+  await viewport(1440, 900);
+  const fileUrl = "file:///" + require("path").resolve(__dirname, "..", "work", "mycela.html").replace(/\\/g, "/");
+  await send("Page.navigate", { url: fileUrl });
+  const fromDisk = await evaluate(`(async () => {
+    let saw = false;
+    for (let i = 0; i < 160 && !saw; i++) {
+      await new Promise((r) => setTimeout(r, 10));
+      saw = !!document.querySelector('.spore-print');
+    }
+    await new Promise((r) => setTimeout(r, 2000));
+    return { saw, state: (document.querySelector('.bag-stage') || {}).dataset?.spores || '' };
+  })()`);
+  check("mycela spore print runs when opened from disk", fromDisk.saw && fromDisk.state === "done", JSON.stringify(fromDisk));
+
   await viewport(1440, 900);
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await go("/work/mycela.html", 800);

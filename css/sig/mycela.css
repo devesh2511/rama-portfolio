@@ -52,11 +52,11 @@ body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip
 
 /* spore print: the photo waits under the dots only while JS is running the print */
 .bag-stage.js-spore .bag-cutout { opacity: 0; }
-.bag-stage.js-spore.is-printed .bag-cutout { opacity: 1; transition: opacity 320ms var(--ease-out); }
+.bag-stage.js-spore.is-printed .bag-cutout { opacity: 1; transition: opacity 400ms var(--ease-out); }
 .spore-print {
   position: absolute;
   pointer-events: none;
-  transition: opacity 320ms var(--ease-out);
+  transition: opacity 400ms var(--ease-out);
 }
 .bag-stage.is-printed .spore-print { opacity: 0; }
 
