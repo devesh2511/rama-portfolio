@@ -365,6 +365,29 @@ class TestProjects(unittest.TestCase):
         for f in ("earring", "earring-worn", "ring", "bracelet", "nosepin"):
             self.assertIn(f"ignis-final-{f}-", src)
 
+    def test_kura_content(self):
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "work/kura-kura.html")), "work/kura-kura.html missing")
+        root = parse("work/kura-kura.html")
+        text = root.all_text()
+        for s in ("turtle", "Lack of designated footwear storage", "Conventional backpacks have fixed structures"):
+            self.assertIn(s, text)
+        problem = [n for n in root.iter() if n.attrs.get("id") == "problem"][0]
+        heads = [h.all_text().strip() for h in problem.find_all(by_tag("h3"))]
+        self.assertEqual(heads, ["Backpack", "Shoe bag"])
+        self.assertEqual(len(problem.find_all(by_tag("ul"))), 2)
+        materials = [n for n in root.iter() if n.attrs.get("id") == "materials"][0]
+        figs = materials.find_all(by_tag("figure"))
+        self.assertEqual(len(figs), 11)
+        for f in figs:
+            caps = f.find_all(by_tag("figcaption"))
+            self.assertTrue(caps and "tag" in caps[0].classes())
+        stage = root.find_all(has_class("shell-stage"))
+        self.assertEqual(len(stage), 1)
+        imgs = stage[0].find_all(by_tag("img"))
+        self.assertTrue(any("view-transition-name:vt-kura-kura" in style_of(i) for i in imgs))
+        frames = stage[0].find_all(has_class("fold-frame"))
+        self.assertEqual([("kura-fold-%d-" % k) in frames[k - 1].attrs.get("src", "") for k in (1, 2, 3)], [True] * 3)
+
 
 if __name__ == "__main__":
     unittest.main()
