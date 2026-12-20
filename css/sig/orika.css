@@ -16,25 +16,33 @@
   height: calc(100svh - var(--head-h));
   max-width: 1400px;
   margin: 0 auto;
-  padding: clamp(1.5rem, 4vw, 3rem) var(--gutter);
+  --pad: clamp(1rem, min(4vw, 4vh), 3rem);
+  /* height left for the panel and photos once the sticky header and padding are taken out */
+  --room: calc(100vh - var(--head-h) - 2 * var(--pad));
+  padding: var(--pad) var(--gutter);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: clamp(1.5rem, 5vw, 5rem);
   align-items: center;
   overflow: hidden;
 }
+@supports (height: 100svh) {
+  .fold-inner { --room: calc(100svh - var(--head-h) - 2 * var(--pad)); }
+}
 
 .fold-panel-wrap { display: grid; justify-items: center; gap: 1.2rem; }
 .fold-panel {
   display: grid;
-  width: min(100%, 420px);
+  /* rows shrink on short screens so the panel, readout and hint all fit in the room */
+  --row: clamp(28px, calc((var(--room) - 7rem) / 8), 52px);
+  width: min(100%, 420px, calc(var(--row) * 8));
   align-content: center;
-  min-height: calc(8 * 52px);
+  min-height: calc(8 * var(--row));
 }
 .fold-row {
   display: block;
   width: 100%;
-  height: calc(52px * (1 - .82 * var(--fold)));
+  height: calc(var(--row) * (1 - .82 * var(--fold)));
   transform: skewX(calc(var(--dir, 1) * 18deg * var(--fold)));
   transform-origin: center;
 }
@@ -51,7 +59,8 @@
 
 .fold-frames {
   position: relative;
-  width: min(100%, 440px);
+  /* never taller than the room: width capped at 3/4 of the available height */
+  width: min(100%, 440px, calc(var(--room) * .75));
   aspect-ratio: 3 / 4;
   justify-self: center;
 }
@@ -70,8 +79,7 @@
 @media (max-width: 699.98px) {
   .fold-stage { height: 160vh; }
   .fold-inner { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); gap: 1rem; align-content: center; }
-  .fold-panel { width: min(100%, 300px); min-height: calc(8 * 30px); }
-  .fold-row { height: calc(30px * (1 - .82 * var(--fold))); }
+  .fold-panel { --row: 30px; width: min(100%, 300px); }
   .fold-frames { width: auto; height: 100%; max-height: 48vh; }
   .fold-hint { display: none; }
 }
