@@ -142,6 +142,29 @@ async function main() {
     }
   }
 
+  // 4b. the fold / shell really moves while you can see it, pinned (portrait) or not (landscape)
+  for (const [w, h] of [[375, 667], [1440, 900], [667, 375], [844, 390]]) {
+    await viewport(w, h);
+    for (const [p, prop, sel] of [["/work/orika.html", "--fold", ".fold-panel"], ["/work/kura-kura.html", "--t", ".shell"]]) {
+      await go(p, 1200);
+      const best = await evaluate(`(async () => {
+        const stage = document.querySelector('${p.includes("orika") ? ".fold-stage" : ".shell-stage"}');
+        const el = document.querySelector('${sel}');
+        const top = stage.getBoundingClientRect().top + scrollY;
+        let best = 0;
+        for (let y = top - innerHeight; y <= top + stage.offsetHeight; y += 15) {
+          scrollTo(0, y);
+          await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+          const r = el.getBoundingClientRect();
+          const seen = Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)) / Math.min(r.height, innerHeight);
+          if (seen >= 0.75) best = Math.max(best, parseFloat(getComputedStyle(stage).getPropertyValue('${prop}')) || 0);
+        }
+        return Math.round(best * 100) / 100;
+      })()`);
+      check(`${p} ${prop} folds visibly while on screen at ${w}x${h}`, best >= 0.8, "max=" + best);
+    }
+  }
+
   // 5. Avanti fan labels are not covered by the neighbouring card
   for (const [w, h] of [[320, 640], [375, 667], [1440, 900]]) {
     await viewport(w, h);
