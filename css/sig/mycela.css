@@ -1,20 +1,38 @@
-/* Mycela: just the bag, fading from half to full strength as you scroll. */
+/* Mycela: just the bag, oversized and cut by the right edge of the screen (65% of it shows),
+   fading from half to full strength as you scroll. */
+
+/* main is the width reference (it excludes the scrollbar) and clips the bleed without a sideways scroll */
+body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip; }
 
 .bag-stage {
-  display: grid;
-  place-items: center;
-  justify-self: center;
-  width: 100%;
-}
-.bag-cutout {
-  display: block;
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: min(80vh, calc(100vh - var(--head-h) - 2rem));
+  /* about twice the screen: the handle shows first, the rest arrives with scroll.
+     Capped so the visible 65% never runs past the left side of a narrow screen. */
+  --bag-h: min(calc((100vh - var(--head-h)) * 1.8), 100cqw * .9 / .65 * 912 / 682);
+  /* distance from this column's right edge to the screen's right edge (hero is max 1400px, gutter-padded) */
+  --bleed: calc(max(0px, (100cqw - 1400px) / 2) + var(--gutter));
+  position: relative;
+  justify-self: stretch;
+  height: var(--bag-h);
 }
 @supports (height: 100svh) {
-  .bag-cutout { max-height: min(80svh, calc(100svh - var(--head-h) - 2rem)); }
+  .bag-stage { --bag-h: min(calc((100svh - var(--head-h)) * 1.8), 100cqw * .9 / .65 * 912 / 682); }
+}
+.bag-cutout {
+  position: absolute;
+  top: 0;
+  /* 35% of the bag's width sits past the screen edge: the image is 682 x 912 */
+  right: calc(-1 * var(--bleed) - var(--bag-h) * 682 / 912 * .35);
+  height: var(--bag-h);
+  width: auto;
+  max-width: none;
+}
+
+/* the hero row is now as tall as the bag: keep the title on the first screen instead of centring it */
+@media (min-width: 900px) {
+  body[data-project="mycela"] .hero-copy {
+    align-self: start;
+    margin-top: max(0px, calc((100vh - var(--head-h)) / 2 - 16rem));
+  }
 }
 
 /* the faded state only applies once JS is driving it */
