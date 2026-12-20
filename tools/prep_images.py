@@ -27,7 +27,7 @@ MAPPING = {
     "mycela-sketch-3": "bag id3.png",
     "mycela-sketch-4": "bag id4.png",
     "mycela-sticker": "bag sticker.png",
-    "mycela-process-1": "portfolio (2).png",
+    "mycela-process-bench": "1d908f6a-ce8e-443f-b0b8-43e2bebc4366.jpeg",
     "mycela-process-2": "portfolio (3).png",
     "mycela-process-3": "portfolio (6).png",
     "mycela-process-pieces": "5e2752da-3431-4580-9d5d-e0984281eaac.jpeg",
@@ -46,7 +46,7 @@ MAPPING = {
     "orika-sketch-3": "image-cutout (1).png",
     "orika-process-pleating": WA + "09 at 19.08.27 (1).jpeg",
     "orika-process-diamonds": WA + "09 at 19.08.27.jpeg",
-    "orika-process-bench": "1d908f6a-ce8e-443f-b0b8-43e2bebc4366.jpeg",
+    "orika-process-strips": "portfolio (2).png",
     "orika-mockup-paper": "876ffdd9-4dbe-470a-b438-383bae2ca4a4-cutout.png",
     "orika-mockup-crumple-1": "0b479d66-b06a-4aa0-bf81-e90f8923beb6-cutout (1).png",
     "orika-mockup-crumple-2": "2d7620d0-4044-43bf-b987-b3978cbf4283-cutout.png",
@@ -100,6 +100,8 @@ for i, n in enumerate(range(17, 28), start=1):
 # Higher-resolution originals embedded in assets/portfolio.pdf: name -> (page, image name).
 # These override MAPPING entries with the same name; ignis-render-* are extra.
 PDF_MAPPING = {
+    "mycela-process-glue": (8, "X4.jpg"),
+    "orika-process-fitting": (14, "X7.jpg"),
     "ignis-final-earring-worn": (22, "X4.png"),
     "ignis-final-ring": (22, "X13.png"),
     "ignis-final-bracelet": (23, "X4.png"),

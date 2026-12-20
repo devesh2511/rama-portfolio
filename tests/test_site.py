@@ -260,5 +260,60 @@ class TestBench(unittest.TestCase):
         self.assertLessEqual(total, 900 * 1024)
 
 
+SECTIONS = ["problem", "concept", "ideation", "process", "final"]
+
+
+def project_pages():
+    return [p for p in existing_pages() if p.startswith("work/")]
+
+
+class TestProjects(unittest.TestCase):
+    def test_project_contract(self):
+        for page in project_pages():
+            slug = page[len("work/"):-len(".html")]
+            root = parse(page)
+            body = root.find_all(by_tag("body"))[0]
+            self.assertEqual(body.attrs.get("data-project"), slug, page)
+            self.assertIn("--accent:", style_of(body), page)
+
+            hero = root.find_all(has_class("project-hero"))
+            self.assertTrue(hero, page)
+            vt = [im for im in hero[0].find_all(by_tag("img")) if f"view-transition-name:vt-{slug}" in style_of(im)]
+            self.assertEqual(len(vt), 1, page)
+
+            order = [n.attrs["id"] for n in root.iter() if n.tag == "section" and n.attrs.get("id") in SECTIONS + ["materials"]]
+            expected = SECTIONS + (["materials"] if slug == "kura-kura" else [])
+            self.assertEqual(order, expected, page)
+
+            i = SLUGS.index(slug)
+            nav = root.find_all(has_class("project-nav"))[0]
+            back = nav.find_all(has_class("back"))[0]
+            nxt = nav.find_all(has_class("next"))[0]
+            self.assertEqual(back.attrs.get("href"), "../index.html#work", page)
+            self.assertEqual(nxt.attrs.get("href"), f"{SLUGS[(i + 1) % len(SLUGS)]}.html", page)
+
+            hrefs = [n.attrs.get("href") for n in root.find_all(by_tag("link"))]
+            srcs = [n.attrs.get("src") for n in root.find_all(by_tag("script"))]
+            for need in ("../css/base.css", "../css/project.css"):
+                self.assertIn(need, hrefs, page)
+            self.assertIn("../js/core.js", srcs, page)
+
+    def test_lightbox_markup(self):
+        for page in project_pages():
+            for n in parse(page).iter():
+                if "data-lightbox" in n.attrs:
+                    self.assertEqual(n.tag, "a", page)
+                    self.assertTrue(n.attrs.get("href", "").endswith("-1600.webp"), f"{page}: {n.attrs.get('href')}")
+                    self.assertTrue(n.find_all(by_tag("img")), page)
+
+    def test_mycela_content(self):
+        if not os.path.exists(os.path.join(ROOT, "work/mycela.html")):
+            self.fail("work/mycela.html missing")
+        text = parse("work/mycela.html").all_text()
+        self.assertIn("Conventional bag designs often rely on familiar shapes", text)
+        self.assertIn("mushroom-inspired leather bag collection", text)
+        self.assertNotIn("CONEPT", read("work/mycela.html"))
+
+
 if __name__ == "__main__":
     unittest.main()
