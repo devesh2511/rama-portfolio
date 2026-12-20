@@ -1,5 +1,5 @@
-/* Mycela: just the whole bag, a little taller than the first screen with its top tucked under the header,
-   fading from half to full strength as you scroll. */
+/* Mycela: the whole bag, as large as the first screen allows. It arrives as a spore print:
+   dots in the bag's own colours fall and settle into its shape, then the photo melts in. */
 
 /* main is the width reference (it excludes the scrollbar) */
 body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip; }
@@ -23,8 +23,8 @@ body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip
   max-width: none;
 }
 
-/* desktop: the hero is exactly one screen; the title starts at the top; the bag is 10% taller than the screen,
-   stands on the screen's foot, and its handle top slips under the header */
+/* desktop: the hero is exactly one screen; the title starts at the top; the whole bag stands between
+   the header and the screen's foot */
 @media (min-width: 900px) {
   body[data-project="mycela"] .project-hero {
     padding-block: 0;
@@ -33,7 +33,7 @@ body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip
   }
   body[data-project="mycela"] .hero-copy { padding-top: clamp(2rem, 6vh, 4.5rem); }
   .bag-stage {
-    --bag-h: calc((100vh - var(--head-h)) * 1.1);
+    --bag-h: calc(100vh - var(--head-h) - 1.25rem);
     /* distance from this column's right edge to the screen's right edge (hero is max 1400px, gutter-padded) */
     --bleed: calc(max(0px, (100cqw - 1400px) / 2) + var(--gutter));
     height: calc(100vh - var(--head-h));
@@ -44,15 +44,23 @@ body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip
   @supports (height: 100svh) {
     body[data-project="mycela"] .project-hero { min-height: calc(100svh - var(--head-h)); }
     .bag-stage {
-      --bag-h: calc((100svh - var(--head-h)) * 1.1);
+      --bag-h: calc(100svh - var(--head-h) - 1.25rem);
       height: calc(100svh - var(--head-h));
     }
   }
 }
 
-/* the faded state only applies once JS is driving it */
-.bag-stage.js-fade .bag-cutout { opacity: var(--bag-o, .5); }
+/* spore print: the photo waits under the dots only while JS is running the print */
+.bag-stage.js-spore .bag-cutout { opacity: 0; }
+.bag-stage.js-spore.is-printed .bag-cutout { opacity: 1; transition: opacity 320ms var(--ease-out); }
+.spore-print {
+  position: absolute;
+  pointer-events: none;
+  transition: opacity 320ms var(--ease-out);
+}
+.bag-stage.is-printed .spore-print { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bag-stage.js-fade .bag-cutout { opacity: 1; }
+  .bag-stage.js-spore .bag-cutout { opacity: 1; }
+  .spore-print { display: none; }
 }

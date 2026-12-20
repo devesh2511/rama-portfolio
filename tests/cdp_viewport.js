@@ -165,70 +165,61 @@ async function main() {
     }
   }
 
-  // 4c. the Mycela hero bag starts at half strength and reaches full strength while still in view
-  const bagOpacity = "parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity)";
+  // 4c. the Mycela hero bag: whole bag on screen, spore print entrance, then the photo at full strength
   const twoFrames = "await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));";
   for (const [w, h] of [[3840, 2160], [2560, 1440], [1920, 1080], [1440, 900], [1024, 600], [375, 667], [844, 390], [667, 375]]) {
     await viewport(w, h);
-    await go("/work/mycela.html", 1200);
-    const r = await evaluate(`(async () => {
-      scrollTo(0, 0); ${twoFrames}
-      const img = document.querySelector('.bag-cutout');
-      const start = ${bagOpacity};
-      const b0 = img.getBoundingClientRect(), de = document.documentElement;
-      const room = innerHeight - RS.headH;
-      // desktop: a little taller than the screen, bottom near the screen's foot, a small slice of the top under the header
-      const hidden = RS.headH - b0.top;
-      const fills = innerWidth < 900
-        ? b0.height <= room + 1
-        : b0.height >= room * 1.05 && hidden > 0 && hidden <= b0.height * 0.12 && b0.bottom <= innerHeight + 1 && b0.bottom >= innerHeight - 40;
-      const tagTop = innerWidth < 900 || document.querySelector('.hero-copy .tag').getBoundingClientRect().top <= RS.headH + innerHeight * 0.15;
-      const leftOnScreen = b0.left >= 0;
-      const copyOnScreen = innerWidth < 900 || document.querySelector('.hero-copy .note').getBoundingClientRect().bottom <= innerHeight;
-      const title = document.querySelector('.project-title').getBoundingClientRect();
-      const clearOfTitle = innerWidth < 900 || b0.left >= title.right;
-      const probe = document.elementFromPoint((b0.left + b0.right) / 2, Math.max(1, RS.headH - 4));
-      const headerOnTop = innerWidth < 900 || !!(probe && probe.closest('.project-top'));
-      const shown = Math.round((Math.min(b0.right, de.clientWidth) - b0.left) / b0.width * 1000) / 1000;
-      const overflowX = de.scrollWidth - de.clientWidth;
-      let full = null, seen = 0;
-      for (let y = 0; y <= document.documentElement.scrollHeight; y += 10) {
-        scrollTo(0, y); ${twoFrames}
-        if (${bagOpacity} >= 0.99) {
-          const b = img.getBoundingClientRect();
-          full = y;
-          seen = (Math.min(b.bottom, innerHeight) - Math.max(b.top, RS.headH)) / room;
-          break;
+    await send("Page.navigate", { url: BASE + "/work/mycela.html" });
+    // watch the entrance from the first frames: spores must show while the photo is still hidden
+    const during = await evaluate(`(async () => {
+      let sawSpores = false, aligned = null;
+      for (let i = 0; i < 160 && !sawSpores; i++) {
+        await new Promise((r) => setTimeout(r, 10));
+        const c = document.querySelector('.spore-print'), img = document.querySelector('.bag-cutout');
+        if (c && img && parseFloat(getComputedStyle(img).opacity) < 0.1) {
+          sawSpores = true;
+          const a = c.getBoundingClientRect(), b = img.getBoundingClientRect();
+          aligned = Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1;
         }
       }
-      scrollTo(0, 0); ${twoFrames}
-      return { start, full, seen: Math.round(seen * 100) / 100, back: ${bagOpacity}, fills, tagTop, leftOnScreen, clearOfTitle, headerOnTop, copyOnScreen, shown, overflowX };
+      return { sawSpores, aligned };
     })()`);
-    check(`mycela bag starts at 50% at ${w}x${h}`, Math.abs(r.start - 0.5) <= 0.03, "start=" + r.start);
-    check(`mycela bag reaches 100% while filling >=60% of the screen at ${w}x${h}`, r.full !== null && r.seen >= 0.6, JSON.stringify(r));
-    check(`mycela bag fades back at ${w}x${h}`, Math.abs(r.back - 0.5) <= 0.03, "back=" + r.back);
-    check(`mycela bag stands a little taller than the screen, top tucked under the header at ${w}x${h}`, r.fills, JSON.stringify(r));
+    check(`mycela spores show before the photo at ${w}x${h}`, during.sawSpores, JSON.stringify(during));
+    check(`mycela spore canvas lines up with the bag at ${w}x${h}`, during.aligned === true);
+    await sleep(1600);
+    const r = await evaluate(`(async () => {
+      scrollTo(0, 0); ${twoFrames}
+      const stage = document.querySelector('.bag-stage'), img = document.querySelector('.bag-cutout');
+      const b0 = img.getBoundingClientRect(), de = document.documentElement;
+      const room = innerHeight - RS.headH;
+      // desktop: the whole bag sits on the first screen; phones (bag under the title): it fits the screen's width and height
+      const whole = b0.left >= 0 && b0.right <= de.clientWidth + 1 && (innerWidth < 900
+        ? b0.height <= room + 1
+        : b0.top >= RS.headH - 1 && b0.bottom <= innerHeight + 1);
+      const big = innerWidth < 900 || b0.height >= room * 0.9;
+      const tagTop = innerWidth < 900 || document.querySelector('.hero-copy .tag').getBoundingClientRect().top <= RS.headH + innerHeight * 0.15;
+      const title = document.querySelector('.project-title').getBoundingClientRect();
+      const clearOfTitle = innerWidth < 900 || b0.left >= title.right;
+      const copyOnScreen = innerWidth < 900 || document.querySelector('.hero-copy .note').getBoundingClientRect().bottom <= innerHeight;
+      return {
+        state: stage.dataset.spores, opacity: parseFloat(getComputedStyle(img).opacity),
+        leftover: !!document.querySelector('.spore-print'), whole, big, tagTop, clearOfTitle, copyOnScreen,
+        overflowX: de.scrollWidth - de.clientWidth,
+      };
+    })()`);
+    check(`mycela spore print finishes on the full-strength photo at ${w}x${h}`, r.state === "done" && r.opacity >= 0.99 && !r.leftover, JSON.stringify(r));
+    check(`mycela whole bag is on screen at ${w}x${h}`, r.whole);
+    check(`mycela bag is as big as the screen allows at ${w}x${h}`, r.big);
     check(`mycela title starts at the top of the hero at ${w}x${h}`, r.tagTop);
-    check(`mycela bag left edge stays on screen at ${w}x${h}`, r.leftOnScreen);
-    check(`mycela header stays above the bag at ${w}x${h}`, r.headerOnTop);
     check(`mycela bag stays clear of the title at ${w}x${h}`, r.clearOfTitle);
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
-    check(`mycela bag shows its whole width at ${w}x${h}`, r.shown >= 0.999, "shown=" + r.shown);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
   await viewport(1440, 900);
-  await go("/work/mycela.html", 1200);
-  await evaluate("scrollTo(0, 2000), true");
-  await sleep(300);
-  await evaluate("location.reload(), true");
-  await sleep(1500);
-  const afterReload = await evaluate(`({ y: scrollY, o: ${bagOpacity} })`);
-  check("mycela bag correct after reload mid-page", afterReload.y > 0 && afterReload.o >= 0.99, JSON.stringify(afterReload));
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
-  await go("/work/mycela.html", 1200);
-  await evaluate("scrollTo(0, 0), true");
-  await sleep(200);
-  check("mycela bag full strength with reduced motion", (await evaluate(bagOpacity)) >= 0.99);
+  await go("/work/mycela.html", 800);
+  const calm = await evaluate(`({ state: document.querySelector('.bag-stage').dataset.spores || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity), c: !!document.querySelector('.spore-print') })`);
+  check("mycela bag shows at once with reduced motion", calm.o >= 0.99 && !calm.c && calm.state !== "done", JSON.stringify(calm));
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 
   // 5. Avanti fan labels are not covered by the neighbouring card

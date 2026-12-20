@@ -331,11 +331,14 @@ class TestProjects(unittest.TestCase):
         self.assertFalse(hero.find_all(has_class("gill-stage")) or hero.find_all(has_class("gill-photo")))
         css, js = read("css/sig/mycela.css"), read("js/sig/mycela.js")
         self.assertNotIn("gill", css + js)
-        # the faded state exists only under .js-fade, so no-JS shows the bag at full strength
-        faded = [(sel, body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*opacity[^{}]*)\}", css) if "var(--bag-o" in body]
-        self.assertTrue(faded)
-        for sel, body in faded:
-            self.assertIn("js-fade", sel)
+        self.assertNotIn("--bag-o", css + js)  # the scroll fade is gone
+        # the photo is hidden only while JS runs the spore print, so no-JS shows the bag
+        hidden = [sel for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
+                  if "bag-cutout" in sel and re.search(r"opacity\s*:\s*0\s*[;}]?", body + ";") and "opacity: 1" not in body]
+        self.assertTrue(hidden)
+        for sel in hidden:
+            self.assertIn("js-spore", sel)
+            self.assertNotIn("is-printed", sel)
 
     def test_orika_content(self):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "work/orika.html")), "work/orika.html missing")
