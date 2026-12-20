@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Foundation gallery</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+  <link rel="stylesheet" href="../../css/base.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
+  <script defer src="../../js/core.js"></script>
+  <style>
+    .demo { position: relative; padding: 4rem var(--gutter); display: flex; flex-wrap: wrap; gap: 3rem; align-items: center; }
+    .demo > * { position: relative; z-index: 1; }
+    .obj { width: min(220px, 60vw); position: relative; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1 class="visually-hidden">Foundation gallery</h1>
+    <section class="mat demo" id="mat-demo">
+      <div class="mat-ruler" style="position:absolute;inset:0 0 auto 0"></div>
+      <svg class="stitch-layer" aria-hidden="true"></svg>
+      <a class="sticker obj" href="#paper-demo" style="--r:-6deg"><img src="../../img/mycela-sticker-800.webp" alt="Mycela sticker" width="800" height="896"></a>
+      <span class="tag">01/ leather bags</span>
+      <span class="note" style="--note-rot:-4deg">grown, not stitched flat</span>
+      <span class="stamp" data-reveal>DESIGNER</span>
+    </section>
+    <section class="paper demo" id="paper-demo">
+      <svg class="stitch-layer" aria-hidden="true" style="color:var(--ink)"></svg>
+      <div class="obj"><span class="tape" style="top:-10px;left:30%"></span><img class="polaroid" src="../../img/home-polaroid-800.webp" alt="Rama" width="800" height="843"></div>
+      <span class="tag" style="color:var(--avanti)">03/ packaging</span>
+      <span class="note">take your time</span>
+      <div class="sticker obj" style="--r:5deg"><img src="../../img/kura-sticker-800.webp" alt="Kura Kura sticker" width="800" height="651"></div>
+    </section>
+  </main>
+  <script>
+    window.addEventListener("load", function () {
+      document.querySelectorAll(".demo").forEach(function (sec, i) {
+        var svg = sec.querySelector(".stitch-layer");
+        var objs = sec.querySelectorAll(".obj, .tag, .note, .stamp");
+        var box = sec.getBoundingClientRect();
+        var pts = Array.prototype.map.call(objs, function (o) {
+          var r = o.getBoundingClientRect();
+          return [r.left - box.left + r.width / 2, r.top - box.top + r.height / 2];
+        });
+        RS.stitch(svg, pts, { color: i ? "var(--ink)" : "var(--haldi)", animate: true, seed: 11 + i });
+      });
+    });
+  </script>
+</body>
+</html>

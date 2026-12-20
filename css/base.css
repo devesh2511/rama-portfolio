@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Rama Shahane — base: tokens, reset, type, shared desk objects
+   ========================================================================== */
+
+:root {
+  /* surfaces from the studio */
+  --mat: #1F4A3D;        /* self-healing cutting mat */
+  --mat-line: #3E6B5C;   /* mat grid + ruler ticks */
+  --paper: #EFE6D2;      /* unbleached kraft / sketchbook */
+  --ink: #1C1A16;        /* sketch ink */
+  --sindoor: #C8261E;    /* the DESIGNER stamp */
+  --haldi: #E4B021;      /* Mycela yolk leather, tape highlight */
+  --tape: rgba(233, 221, 182, 0.86);
+  --paper-deep: #E2D6BC;
+  --ink-soft: #4A453B;
+
+  /* project accents */
+  --mycela: #0F4C55;
+  --orika: #E9DD6B;
+  --orika-slate: #7A7F86;
+  --avanti: #6E0F1C;
+  --ignis: #E2551B;
+  --kura: #1E2A44;
+
+  --accent: var(--sindoor);
+
+  --font-sans: "Plus Jakarta Sans", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "Cascadia Mono", monospace;
+  --font-hand: "Caveat", "Segoe Print", cursive;
+
+  /* type scale: perfect fourth, fluid at the top */
+  --step--1: 0.8125rem;
+  --step-0: clamp(1rem, 0.96rem + 0.2vw, 1.0625rem);
+  --step-1: clamp(1.25rem, 1.15rem + 0.5vw, 1.45rem);
+  --step-2: clamp(1.6rem, 1.35rem + 1.2vw, 2.2rem);
+  --step-3: clamp(2.1rem, 1.5rem + 2.8vw, 3.6rem);
+  --step-4: clamp(2.8rem, 1.6rem + 5.5vw, 6.4rem);
+
+  --gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
+  --measure: 62ch;
+  --cell: 40px;            /* one mat square */
+
+  --ease-out: cubic-bezier(.2, .8, .2, 1);
+  --ease-thud: cubic-bezier(.3, 1.7, .5, 1);
+}
+
+/* ---------- reset ---------- */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--step-0);
+  line-height: 1.6;
+  color: var(--ink);
+  background: var(--paper);
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+img, svg, video { display: block; max-width: 100%; height: auto; }
+h1, h2, h3, h4, p, figure, blockquote, ul, ol { margin: 0; }
+ul[role="list"], ol[role="list"] { list-style: none; padding: 0; }
+a { color: inherit; text-underline-offset: 0.2em; text-decoration-thickness: 1px; }
+button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.visually-hidden {
+  position: absolute !important; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
+}
+
+.skip-link {
+  position: absolute; left: var(--gutter); top: -4rem; z-index: 100;
+  background: var(--paper); color: var(--ink); padding: .5rem .9rem;
+  font-family: var(--font-mono); font-size: var(--step--1);
+}
+.skip-link:focus { top: 1rem; }
+
+/* stitched focus ring: a dashed thread, like a seam allowance */
+:focus-visible {
+  outline: 2px dashed var(--sindoor);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+.mat :focus-visible { outline-color: var(--haldi); }
+
+/* ---------- type ---------- */
+h1, h2, h3 { font-weight: 800; letter-spacing: -0.025em; line-height: 1.02; }
+h2 { font-size: var(--step-3); }
+h3 { font-size: var(--step-1); letter-spacing: -0.01em; line-height: 1.2; }
+p { max-width: var(--measure); }
+
+/* Caveat = Rama's handwriting. Only for margin notes. */
+.note {
+  font-family: var(--font-hand);
+  font-weight: 500;
+  font-size: calc(var(--step-1) * 1.08);
+  line-height: 1.1;
+  display: inline-block;
+  transform: rotate(var(--note-rot, -2deg));
+  max-width: 22ch;
+}
+
+/* Hang-tag: a leather goods label with a punched hole. Mono, lowercase. */
+.tag {
+  --tag-bg: transparent;
+  display: inline-flex;
+  align-items: center;
+  gap: .55em;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  padding: .42em .7em .42em .55em;
+  border: 1px solid currentColor;
+  border-radius: 2px 10px 10px 2px;
+  background: var(--tag-bg);
+  white-space: nowrap;
+}
+.tag::before {
+  content: "";
+  width: .5em; height: .5em;
+  border-radius: 50%;
+  border: 1px solid currentColor;
+  flex: none;
+}
+
+/* ---------- surfaces ---------- */
+.mat {
+  --grid-minor: color-mix(in srgb, var(--mat-line) 35%, transparent);
+  --grid-major: color-mix(in srgb, var(--mat-line) 60%, transparent);
+  color: var(--paper);
+  background-color: var(--mat);
+  background-image:
+    linear-gradient(45deg, transparent calc(50% - 0.5px), color-mix(in srgb, var(--mat-line) 25%, transparent) 50%, transparent calc(50% + 0.5px)),
+    linear-gradient(to right, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(to right, var(--grid-minor) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-minor) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    calc(var(--cell) * 5) calc(var(--cell) * 5),
+    calc(var(--cell) * 5) calc(var(--cell) * 5),
+    var(--cell) var(--cell),
+    var(--cell) var(--cell);
+  background-position: 0 0, -1px -1px, -1px -1px, -1px -1px, -1px -1px;
+}
+
+/* ruler strip with ticks every 1/5 cell, long tick every cell */
+.mat-ruler {
+  height: 22px;
+  background-image:
+    linear-gradient(to right, color-mix(in srgb, var(--paper) 70%, transparent) 1px, transparent 1px),
+    linear-gradient(to right, color-mix(in srgb, var(--paper) 40%, transparent) 1px, transparent 1px);
+  background-size: var(--cell) 14px, calc(var(--cell) / 5) 7px;
+  background-repeat: repeat-x;
+  background-position: -1px 0, -1px 0;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: color-mix(in srgb, var(--paper) 70%, transparent);
+  position: relative;
+  overflow: hidden;
+}
+
+.paper {
+  background-color: var(--paper);
+  background-image: radial-gradient(circle at 1px 1px, rgba(28, 26, 22, 0.13) 1px, transparent 1.4px);
+  background-size: 22px 22px;
+}
+
+/* ---------- desk objects ---------- */
+
+/* Masking tape: torn ends via zigzag clip */
+.tape {
+  position: absolute;
+  width: var(--tape-w, 6.5em);
+  height: 1.7em;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.08) 0 2px, transparent 2px 6px),
+    var(--tape);
+  transform: rotate(var(--tape-rot, -4deg));
+  clip-path: polygon(
+    0 8%, 3% 0, 6% 10%, 9% 0, 100% 0, 97% 12%, 100% 25%, 97% 38%, 100% 50%, 97% 62%, 100% 75%, 97% 88%, 100% 100%,
+    9% 100%, 6% 90%, 3% 100%, 0 92%, 3% 80%, 0 66%, 3% 52%, 0 38%, 3% 24%
+  );
+  box-shadow: 0 1px 1px rgba(0,0,0,.06);
+  z-index: 2;
+  pointer-events: none;
+}
+
+/* Die-cut sticker: the PNG already has its white rim; we add the lift */
+.sticker {
+  display: block;
+  position: relative;
+  transform: rotate(var(--r, 0deg));
+  transition: transform 320ms var(--ease-out), filter 320ms var(--ease-out);
+  filter: drop-shadow(0 2px 1px rgba(15, 20, 16, .28)) drop-shadow(0 8px 10px rgba(15, 20, 16, .18));
+}
+.sticker img { width: 100%; height: auto; }
+a.sticker:hover, a.sticker:focus-visible, .sticker.is-lifted {
+  transform: rotate(calc(var(--r, 0deg) / 2)) translateY(-6px);
+  filter: drop-shadow(0 4px 2px rgba(15, 20, 16, .22)) drop-shadow(0 22px 22px rgba(15, 20, 16, .28));
+}
+
+/* Ink stamp. Thuds in once, sits slightly uneven. */
+.stamp {
+  --stamp-color: var(--sindoor);
+  display: inline-grid;
+  place-items: center;
+  width: var(--stamp-size, 7.5rem);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--stamp-color);
+  outline: 1.5px solid var(--stamp-color);
+  outline-offset: -9px;
+  color: var(--stamp-color);
+  font-family: var(--font-sans);
+  font-weight: 800;
+  font-size: calc(var(--stamp-size, 7.5rem) * 0.15);
+  letter-spacing: 0.06em;
+  text-align: center;
+  line-height: 1.05;
+  transform: rotate(var(--stamp-rot, -12deg));
+  opacity: .92;
+  mask-image: radial-gradient(circle at 30% 70%, #000 55%, rgba(0,0,0,.55) 80%, #000 100%);
+  -webkit-mask-image: radial-gradient(circle at 30% 70%, #000 55%, rgba(0,0,0,.55) 80%, #000 100%);
+}
+.stamp[data-reveal] { opacity: 0; transform: rotate(var(--stamp-rot, -12deg)) scale(1.35); }
+.stamp[data-reveal].is-in {
+  opacity: .92;
+  transform: rotate(var(--stamp-rot, -12deg)) scale(1);
+  transition: transform 250ms var(--ease-thud), opacity 120ms linear;
+}
+
+.polaroid {
+  display: block;
+  transform: rotate(var(--r, -5deg));
+  filter: drop-shadow(0 3px 2px rgba(0,0,0,.25)) drop-shadow(0 18px 24px rgba(0,0,0,.25));
+}
+
+/* Stitch connectors live in an absolutely positioned SVG layer */
+.stitch-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+  z-index: 0;
+}
+.stitch-layer path {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* Hand-drawn arrow used in place of text arrows */
+.hand-arrow { display: inline-block; width: 2.4em; height: 1em; vertical-align: middle; overflow: visible; }
+.hand-arrow path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- page entrance (works for file:// navigation too) ---------- */
+@keyframes rs-settle {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+.page-enter { animation: rs-settle 300ms var(--ease-out) both; }
+
+/* ---------- reduced motion: everything lands at its end state ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-delay: 0ms !important;
+    transition-duration: 1ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+  [data-reveal] { opacity: 1 !important; }
+  .stamp[data-reveal] { transform: rotate(var(--stamp-rot, -12deg)) !important; }
+}

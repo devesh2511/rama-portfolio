@@ -1,0 +1,27 @@
+/* Injected by tests/audit.py into a temp copy of each page. Never shipped. */
+(function () {
+  var errors = [];
+  window.addEventListener("error", function (e) {
+    errors.push(String(e.message || (e.target && e.target.src) || e));
+  }, true);
+  window.addEventListener("unhandledrejection", function (e) {
+    errors.push("rejection: " + String(e.reason));
+  });
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      var de = document.documentElement;
+      var broken = 0;
+      document.querySelectorAll("img").forEach(function (img) {
+        if (img.complete && img.naturalWidth === 0 && img.getAttribute("src")) broken++;
+      });
+      // resource load errors (e.g. blocked CDN script) are captured as error events with a target;
+      // only count real script errors, not resource failures of optional CDN scripts
+      var scriptErrors = errors.filter(function (m) { return m.indexOf("cdn.jsdelivr.net") === -1; });
+      de.setAttribute("data-audit-overflow", String(de.scrollWidth - window.innerWidth));
+      de.setAttribute("data-audit-broken", String(broken));
+      de.setAttribute("data-audit-errors", String(scriptErrors.length));
+      de.setAttribute("data-audit-error-list", scriptErrors.join(" | ").slice(0, 400));
+      de.setAttribute("data-audit-stitches", String(document.querySelectorAll(".stitch-layer path").length));
+    }, 1500);
+  });
+})();
