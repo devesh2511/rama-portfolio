@@ -314,6 +314,21 @@ class TestProjects(unittest.TestCase):
         self.assertIn("mushroom-inspired leather bag collection", text)
         self.assertNotIn("CONEPT", read("work/mycela.html"))
 
+    def test_orika_content(self):
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "work/orika.html")), "work/orika.html missing")
+        root = parse("work/orika.html")
+        text = root.all_text()
+        self.assertIn("Conventional cases occupy a fixed amount of space", text)
+        self.assertIn("Yoshimura", text)
+        stage = root.find_all(has_class("fold-stage"))
+        self.assertEqual(len(stage), 1)
+        frames = stage[0].find_all(has_class("fold-frame"))
+        self.assertEqual(len(frames), 3)
+        srcs = [f.attrs.get("src", "") for f in frames]
+        for i in (1, 2, 3):
+            self.assertTrue(any(f"orika-compress-{i}-" in s for s in srcs), i)
+        self.assertTrue(stage[0].find_all(has_class("fold-panel")))
+
 
 if __name__ == "__main__":
     unittest.main()

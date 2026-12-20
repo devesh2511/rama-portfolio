@@ -17,15 +17,27 @@
       // resource load errors (e.g. blocked CDN script) are captured as error events with a target;
       // only count real script errors, not resource failures of optional CDN scripts
       var scriptErrors = errors.filter(function (m) { return m.indexOf("cdn.jsdelivr.net") === -1; });
-      de.setAttribute("data-audit-overflow", String(de.scrollWidth - window.innerWidth));
+      var over = de.scrollWidth - window.innerWidth;
+      de.setAttribute("data-audit-overflow", String(over));
+      if (over > 0) {
+        var culprits = [];
+        document.querySelectorAll("body *").forEach(function (el) {
+          var r = el.getBoundingClientRect();
+          if (r.right > window.innerWidth + 1 && culprits.length < 6) {
+            culprits.push(el.tagName.toLowerCase() + "." + String(el.className && el.className.baseVal !== undefined ? el.className.baseVal : el.className).split(" ").join(".") + "@" + Math.round(r.right));
+          }
+        });
+        de.setAttribute("data-audit-culprits", culprits.join(", "));
+      }
       de.setAttribute("data-audit-broken", String(broken));
       de.setAttribute("data-audit-vw", String(window.innerWidth));
+      de.setAttribute("data-audit-reduced", String(matchMedia("(prefers-reduced-motion: reduce)").matches));
       de.setAttribute("data-audit-errors", String(scriptErrors.length));
       de.setAttribute("data-audit-error-list", scriptErrors.join(" | ").slice(0, 400));
       de.setAttribute("data-audit-stitches", String(document.querySelectorAll(".stitch-layer path").length));
       if (window.parent !== window) {
         var out = {};
-        ["overflow", "broken", "vw", "errors", "error-list", "stitches"].forEach(function (k) {
+        ["overflow", "broken", "vw", "reduced", "errors", "error-list", "stitches", "culprits"].forEach(function (k) {
           out[k] = de.getAttribute("data-audit-" + k);
         });
         window.parent.postMessage({ audit: out }, "*");

@@ -25,7 +25,7 @@
       var r = el.getBoundingClientRect();
       return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2];
     });
-    if (pts.length > 1) RS.stitch(svg, pts, { color: "var(--accent)", width: 2, seed: 13, animate: animate });
+    if (pts.length > 1) RS.stitch(svg, pts, { color: "var(--stitch, var(--accent))", width: 2, seed: 13, animate: animate });
   }
 
   document.addEventListener("DOMContentLoaded", function () {

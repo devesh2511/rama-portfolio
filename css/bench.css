@@ -141,7 +141,7 @@ body.mat { background-attachment: local; }
 .bench-label .note { color: var(--haldi); font-size: var(--step-1); }
 
 /* objects are placed one at a time when the stage first comes into view */
-.bench-stage.is-placing .bench-object { opacity: 0; transform: translateY(-14px) scale(1.03); }
+.bench-stage.is-placing .bench-object { opacity: 0; transform: translateY(-14px); }
 .bench-stage.is-placed .bench-object {
   opacity: 1;
   transform: none;
@@ -290,7 +290,7 @@ body.mat { background-attachment: local; }
 @media (max-width: 899.98px) {
   .hero { grid-template-columns: 1fr; }
   .hero-photo { justify-self: center; width: min(78%, 380px); }
-  .hero-stamp { right: 0; bottom: auto; top: -1rem; }
+  .hero-stamp { right: 1.2rem; bottom: auto; top: -1rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

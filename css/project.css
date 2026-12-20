@@ -112,7 +112,7 @@ figure figcaption, .caption {
   align-items: center;
 }
 .cluster > * { position: relative; z-index: 1; grid-column: span var(--span, 1); transform: rotate(var(--r, 0deg)); }
-.cluster .stitch-layer { z-index: 0; color: var(--accent); }
+.cluster .stitch-layer { z-index: 0; color: var(--stitch, var(--accent)); }
 .cluster img { width: 100%; mix-blend-mode: multiply; }
 .cluster .picked { background: #fff; padding: .4rem; box-shadow: 0 10px 20px rgba(40,30,10,.18); }
 .cluster .picked img { mix-blend-mode: normal; }

@@ -31,7 +31,8 @@ def chrome(args):
 
 FRAME = """<!doctype html><html><head><meta charset="utf-8">
 <style>html,body{margin:0;background:#888}iframe{border:0;display:block}</style></head>
-<body><iframe src="%s" width="%d" height="%d"></iframe>
+<body><iframe src="%s" width="%d" height="%d"
+  onload="var f=this,y=%d;if(y)setTimeout(function(){try{f.contentWindow.scrollTo(0,y)}catch(e){}},300)"></iframe>
 <script>
 window.addEventListener("message", function (e) {
   if (!e.data || !e.data.audit) return;
@@ -64,6 +65,7 @@ def main():
     ap.add_argument("--widths", default=WIDTHS)
     ap.add_argument("--screens")
     ap.add_argument("--height", type=int, default=900)
+    ap.add_argument("--scroll-y", type=int, default=0, help="scroll the page to this y before measuring")
     a = ap.parse_args()
 
     pages = []
@@ -77,6 +79,8 @@ def main():
     extra = []
     if a.reduced:
         extra.append("--force-prefers-reduced-motion")
+    else:
+        extra.append("--blink-settings=prefersReducedMotion=false")
     if a.block_cdn:
         extra.append("--host-resolver-rules=MAP cdn.jsdelivr.net 0.0.0.0")
     if a.screens:
@@ -100,21 +104,22 @@ def main():
             # Chrome's window can't go below ~512px, so each width is an iframe of exactly w px.
             frame = os.path.join(tmp, f"frame-{w}.html")
             with open(frame, "w", encoding="utf-8") as f:
-                f.write(FRAME % (page_url, w, a.height))
+                f.write(FRAME % (page_url, w, a.height, a.scroll_y))
             url = "file:///" + frame.replace("\\", "/")
             size = f"--window-size={max(w, 600)},{a.height}"
             r = chrome(extra + [size, "--virtual-time-budget=5000", "--dump-dom", url])
             dom = r.stdout
             ov, br, er, st, vw = (attr(dom, k) for k in ("overflow", "broken", "errors", "stitches", "vw"))
             ok = ov is not None and int(ov) <= 0 and br == "0" and er == "0"
-            line = f"{rel} {w} vw={vw} overflow={ov} broken={br} errors={er} stitches={st}"
+            line = f"{rel} {w} vw={vw} reduced={attr(dom, 'reduced')} overflow={ov} broken={br} errors={er} stitches={st}"
             if not ok:
                 failed += 1
-                line += "  FAIL " + (attr(dom, "error-list") or "")
+                line += "  FAIL " + (attr(dom, "error-list") or "") + " " + (attr(dom, "culprits") or "")
             print(line)
             if a.screens:
                 name = rel.replace("/", "_").replace(".html", "")
-                shot = os.path.join(ROOT, a.screens, f"{name}-{w}{'-reduced' if a.reduced else ''}.png")
+                suffix = ("-reduced" if a.reduced else "") + (f"-y{a.scroll_y}" if a.scroll_y else "")
+                shot = os.path.join(ROOT, a.screens, f"{name}-{w}{suffix}.png")
                 chrome(extra + [size, "--virtual-time-budget=5000", f"--screenshot={shot}", url])
                 crop_to(shot, w)
     shutil.rmtree(tmp, ignore_errors=True)
