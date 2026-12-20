@@ -1,0 +1,218 @@
+"""One-time image prep: writes optimized WebP copies of assets/ into img/.
+
+Run:  python tools/prep_images.py
+Originals in assets/ are only read, never written.
+"""
+import os
+
+from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, "assets")
+OUT = os.path.join(ROOT, "img")
+SIZES = (800, 1600)
+MAX_BYTES = 600 * 1024
+
+WA = "WhatsApp Image 2026-12-"
+
+MAPPING = {
+    # home
+    "home-polaroid": "polaroidimage.png",
+    "home-wordmark": "homesketch.png",
+    "home-sketch-collage": "grafitiisketch.png",
+    # 1. Mycela
+    "mycela-moodboard": "5.png",
+    "mycela-sketch-1": "bag id1.png",
+    "mycela-sketch-2": "bag id2.png",
+    "mycela-sketch-3": "bag id3.png",
+    "mycela-sketch-4": "bag id4.png",
+    "mycela-sticker": "bag sticker.png",
+    "mycela-process-1": "portfolio (2).png",
+    "mycela-process-2": "portfolio (3).png",
+    "mycela-process-3": "portfolio (6).png",
+    "mycela-process-pieces": "5e2752da-3431-4580-9d5d-e0984281eaac.jpeg",
+    "mycela-final-lifestyle": "portfolio (7).png",
+    "mycela-final-hobo": "portfolio (9).png",
+    "mycela-final-soil": "20261204_133832.jpg.jpeg",
+    "mycela-swatch-yellow": "portfolio (4).png",
+    "mycela-swatch-green": "portfolio (5).png",
+    "mycela-swatch-cream": "portfolio (8).png",
+    # 2. Orika
+    "orika-moodboard": "2.png",
+    "orika-sticker": "Orika sticker.png",
+    "orika-final": "portfolio (10).png",
+    "orika-sketch-1": "cac432c9-db03-4f64-ab52-f71282b50a93-cutout.png",
+    "orika-sketch-2": "94d1df30-8b84-41ac-ba85-2749d3819264-cutout.png",
+    "orika-sketch-3": "image-cutout (1).png",
+    "orika-process-pleating": WA + "09 at 19.08.27 (1).jpeg",
+    "orika-process-diamonds": WA + "09 at 19.08.27.jpeg",
+    "orika-process-bench": "1d908f6a-ce8e-443f-b0b8-43e2bebc4366.jpeg",
+    "orika-mockup-paper": "876ffdd9-4dbe-470a-b438-383bae2ca4a4-cutout.png",
+    "orika-mockup-crumple-1": "0b479d66-b06a-4aa0-bf81-e90f8923beb6-cutout (1).png",
+    "orika-mockup-crumple-2": "2d7620d0-4044-43bf-b987-b3978cbf4283-cutout.png",
+    "orika-mockup-crumple-3": "image-cutout.png",
+    "orika-compress-1": "20261204_150258.jpg.jpeg",
+    "orika-compress-2": "20261204_150313.jpg.jpeg",
+    "orika-compress-3": "20261204_150323.jpg.jpeg",
+    # 3. Avanti
+    "avanti-moodboard": "4.png",
+    "avanti-sticker": "Packaging sticker_Layer 1.png",
+    "avanti-sketch-truck-1": "truck1.png",
+    "avanti-sketch-truck-2": "truck2.png",
+    "avanti-sketch-cards": "crds1.png",
+    "avanti-sketch-box-1": "box1.png",
+    "avanti-sketch-box-2": "box2.png",
+    "avanti-final-box": "portfolio (11).png",
+    "avanti-final-trio": WA + "06 at 20.33.18.jpeg",
+    # 4. Ignis
+    "ignis-moodboard": "6.png",
+    "ignis-sticker": "jewelry sticker.png",
+    "ignis-sketch-ring-1": "ring id1.png",
+    "ignis-sketch-ring-2": "ring id2.png",
+    "ignis-sketch-earring-1": "jewelry earring id.png",
+    "ignis-sketch-earring-2": "jewelry earring id2.png",
+    "ignis-sketch-bracelet-1": "bracelet id1.png",
+    "ignis-sketch-bracelet-2": "bracelet id2.png",
+    "ignis-sketch-nosepin-1": "nath id1.png",
+    "ignis-sketch-nosepin-2": "nath id2.png",
+    "ignis-final-earring": "portfolio (12).png",
+    "ignis-final-earring-worn": "portfolio (13).png",
+    "ignis-final-ring": "portfolio (14).png",
+    "ignis-final-bracelet": "portfolio (15).png",
+    "ignis-final-nosepin": "portfolio (16).png",
+    # 5. Kura Kura
+    "kura-sketch-backpack-1": "bagpack id1.png",
+    "kura-sketch-backpack-2": "bagpack id2.png",
+    "kura-sketch-shoe": "shoe id1.png",
+    "kura-model-1": WA + "20 at 00.49.43.jpeg",
+    "kura-model-2": WA + "20 at 00.49.44.jpeg",
+    "kura-model-3": WA + "20 at 00.50.38 (1).jpeg",
+    "kura-model-4": WA + "20 at 00.50.38.jpeg",
+    "kura-fold-1": "portfolio (28).png",
+    "kura-fold-2": "portfolio (29).png",
+    "kura-fold-3": "portfolio (30).png",
+    "kura-final-wide": "portfolio (31).png",
+    "kura-final-shoes": "portfolio (32).png",
+}
+for i, n in enumerate(range(17, 28), start=1):
+    MAPPING[f"kura-mat-{i:02d}"] = f"portfolio ({n}).png"
+
+# Labels for the Kura Kura materials flat-lay (read by the page builder).
+MATERIAL_LABELS = {
+    "kura-mat-01": "reinforcement board",
+    "kura-mat-02": "open-end zipper",
+    "kura-mat-03": "outer canvas",
+    "kura-mat-04": "foam padding",
+    "kura-mat-05": "twill lining",
+    "kura-mat-06": "slider buckle",
+    "kura-mat-07": "nylon webbing",
+    "kura-mat-08": "magnetic snap",
+    "kura-mat-09": "D-ring",
+    "kura-mat-10": "magnetic snap, small",
+    "kura-mat-11": "swivel hook",
+}
+
+KEEP_ALPHA = ("sticker", "sketch", "mockup", "wordmark", "polaroid", "collage")
+
+
+def knockout_white(im):
+    """Turn near-white paper into transparency (L>=245 clear, L<=215 solid)."""
+    im = im.convert("RGBA")
+    ramp = im.convert("L").point(
+        lambda v: 0 if v >= 245 else 255 if v <= 215 else int((245 - v) * 255 / 30)
+    )
+    im.putalpha(ImageChops.multiply(im.getchannel("A"), ramp))
+    return im
+
+
+def make_sticker(im, rim_px):
+    """Die-cut sticker: white rim from dilated alpha, plus a soft drop shadow."""
+    im = knockout_white(im)
+    pad = rim_px * 2 + 12
+    canvas_size = (im.width + pad * 2, im.height + pad * 2)
+    alpha = Image.new("L", canvas_size, 0)
+    alpha.paste(im.getchannel("A"), (pad, pad))
+    alpha = alpha.point(lambda v: 255 if v > 40 else 0)
+    rim = alpha
+    k = rim_px if rim_px % 2 else rim_px + 1
+    while k > 0:  # MaxFilter is limited in size; apply in chunks
+        step = min(k, 15) if min(k, 15) % 2 else min(k, 15) - 1
+        rim = rim.filter(ImageFilter.MaxFilter(max(step, 3)))
+        k -= step
+    rim = rim.filter(ImageFilter.GaussianBlur(1.2)).point(lambda v: 255 if v > 110 else 0)
+    shadow = rim.filter(ImageFilter.GaussianBlur(6)).point(lambda v: int(v * 0.25))
+    out = Image.new("RGBA", canvas_size, (0, 0, 0, 0))
+    out.paste(Image.new("RGBA", canvas_size, (28, 26, 22, 255)), (0, 6), shadow)
+    out.paste(Image.new("RGBA", canvas_size, (255, 255, 255, 255)), (0, 0), rim)
+    out.alpha_composite(im, (pad, pad))
+    bbox = out.getchannel("A").getbbox()
+    return out.crop(bbox)
+
+
+def make_oval_sticker(im, upscale=2):
+    """Oval paper die-cut: sketch on white paper, thin ink-free rim, soft shadow."""
+    paper = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    paper.alpha_composite(im.convert("RGBA"))
+    paper = paper.resize((im.width * upscale, im.height * upscale), Image.LANCZOS)
+    w, h = paper.size
+    pad = 40
+    size = (w + pad * 2, h + pad * 2)
+    mask = Image.new("L", size, 0)
+    ImageDraw.Draw(mask).ellipse((pad - 18, pad - 30, pad + w + 18, pad + h + 30), fill=255)
+    shadow = mask.filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.28))
+    out = Image.new("RGBA", size, (0, 0, 0, 0))
+    out.paste(Image.new("RGBA", size, (28, 26, 22, 255)), (0, 10), shadow)
+    body = Image.new("RGBA", size, (255, 255, 255, 255))
+    body.alpha_composite(paper, (pad, pad))
+    out.paste(body, (0, 0), mask)
+    return out.crop(out.getchannel("A").getbbox())
+
+
+def save_sizes(im, name):
+    keep_alpha = any(k in name for k in KEEP_ALPHA)
+    if not keep_alpha:
+        im = im.convert("RGB")
+    for size in SIZES:
+        w = min(size, im.width)
+        h = round(im.height * w / im.width)
+        r = im.resize((w, h), Image.LANCZOS) if w != im.width else im.copy()
+        path = os.path.join(OUT, f"{name}-{size}.webp")
+        while True:
+            for q in (80, 70, 60):
+                r.save(path, "WEBP", quality=q, method=6)
+                if os.path.getsize(path) <= MAX_BYTES:
+                    break
+            if os.path.getsize(path) <= MAX_BYTES:
+                break
+            # quality alone is not enough: shrink 15% and retry
+            r = r.resize((round(r.width * 0.85), round(r.height * 0.85)), Image.LANCZOS)
+
+
+def main(only=None):
+    """Process every mapping entry, or only the names given on the command line."""
+    os.makedirs(OUT, exist_ok=True)
+    for name, src in MAPPING.items():
+        if only and name not in only:
+            continue
+        im = ImageOps.exif_transpose(Image.open(os.path.join(SRC, src)))
+        if "sketch" in name:
+            im = knockout_white(im)
+        elif any(k in name for k in KEEP_ALPHA):
+            im = im.convert("RGBA")
+        save_sizes(im, name)
+        print("ok", name)
+    if only and "kura-sticker" not in only:
+        return
+    # The shell-like dome sketch on bagpack id2 is the cleanest single motif.
+    src = ImageOps.exif_transpose(Image.open(os.path.join(SRC, "bagpack id2.png")))
+    save_sizes(make_oval_sticker(src.crop((160, 420, 680, 840))), "kura-sticker")
+    print("ok kura-sticker")
+    print("\nMaterial labels:")
+    for k, v in MATERIAL_LABELS.items():
+        print(f"  {k}: {v}")
+
+
+if __name__ == "__main__":
+    import sys
+
+    main(set(sys.argv[1:]) or None)
