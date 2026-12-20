@@ -165,6 +165,50 @@ async function main() {
     }
   }
 
+  // 4c. the Mycela hero bag starts at half strength and reaches full strength while still in view
+  const bagOpacity = "parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity)";
+  const twoFrames = "await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));";
+  for (const [w, h] of [[1920, 1080], [1440, 900], [375, 667], [844, 390], [667, 375]]) {
+    await viewport(w, h);
+    await go("/work/mycela.html", 1200);
+    const r = await evaluate(`(async () => {
+      scrollTo(0, 0); ${twoFrames}
+      const img = document.querySelector('.bag-cutout');
+      const start = ${bagOpacity};
+      const fits = img.getBoundingClientRect().height <= innerHeight - RS.headH + 1;
+      let full = null, seen = 0;
+      for (let y = 0; y <= document.documentElement.scrollHeight; y += 10) {
+        scrollTo(0, y); ${twoFrames}
+        if (${bagOpacity} >= 0.99) {
+          const b = img.getBoundingClientRect();
+          full = y;
+          seen = (Math.min(b.bottom, innerHeight) - Math.max(b.top, RS.headH)) / b.height;
+          break;
+        }
+      }
+      scrollTo(0, 0); ${twoFrames}
+      return { start, full, seen: Math.round(seen * 100) / 100, back: ${bagOpacity}, fits };
+    })()`);
+    check(`mycela bag starts at 50% at ${w}x${h}`, Math.abs(r.start - 0.5) <= 0.03, "start=" + r.start);
+    check(`mycela bag reaches 100% while >=75% visible at ${w}x${h}`, r.full !== null && r.seen >= 0.75, JSON.stringify(r));
+    check(`mycela bag fades back at ${w}x${h}`, Math.abs(r.back - 0.5) <= 0.03, "back=" + r.back);
+    check(`mycela bag fits at ${w}x${h}`, r.fits);
+  }
+  await viewport(1440, 900);
+  await go("/work/mycela.html", 1200);
+  await evaluate("scrollTo(0, 2000), true");
+  await sleep(300);
+  await evaluate("location.reload(), true");
+  await sleep(1500);
+  const afterReload = await evaluate(`({ y: scrollY, o: ${bagOpacity} })`);
+  check("mycela bag correct after reload mid-page", afterReload.y > 0 && afterReload.o >= 0.99, JSON.stringify(afterReload));
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await go("/work/mycela.html", 1200);
+  await evaluate("scrollTo(0, 0), true");
+  await sleep(200);
+  check("mycela bag full strength with reduced motion", (await evaluate(bagOpacity)) >= 0.99);
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+
   // 5. Avanti fan labels are not covered by the neighbouring card
   for (const [w, h] of [[320, 640], [375, 667], [1440, 900]]) {
     await viewport(w, h);

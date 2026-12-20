@@ -1,30 +1,31 @@
-/* Mycela: build 72 radial gill lines behind the hero bag. CSS animates them on reveal. */
+/* Mycela: hero bag opacity follows scroll, 50% -> 100%. */
 (function () {
   "use strict";
-  var SVGNS = "http://www.w3.org/2000/svg";
 
   document.addEventListener("DOMContentLoaded", function () {
-    var stage = document.querySelector(".gill-stage");
-    if (!stage) return;
-    var rnd = RS.rand(41);
-    var svg = document.createElementNS(SVGNS, "svg");
-    svg.setAttribute("class", "gills");
-    svg.setAttribute("viewBox", "-100 -100 200 200");
-    svg.setAttribute("aria-hidden", "true");
-    for (var i = 0; i < 72; i++) {
-      var a = (i * 5 * Math.PI) / 180;
-      var inner = 16;
-      var outer = 86 + (rnd() - 0.5) * 16;
-      var line = document.createElementNS(SVGNS, "line");
-      line.setAttribute("x1", (Math.cos(a) * inner).toFixed(2));
-      line.setAttribute("y1", (Math.sin(a) * inner).toFixed(2));
-      line.setAttribute("x2", (Math.cos(a) * outer).toFixed(2));
-      line.setAttribute("y2", (Math.sin(a) * outer).toFixed(2));
-      line.setAttribute("pathLength", "1");
-      line.style.setProperty("--i", i);
-      svg.appendChild(line);
+    var stage = document.querySelector(".bag-stage");
+    var img = stage && stage.querySelector(".bag-cutout");
+    if (!img || RS.reduced) return;
+    stage.classList.add("js-fade");
+
+    var ticking = false;
+    function measure() {
+      ticking = false;
+      var vh = window.innerHeight;
+      var docTop = img.getBoundingClientRect().top + window.scrollY;
+      // start once the bag is on screen (or at once if it already is), finish a quarter-screen later
+      var s0 = Math.max(0, docTop - 0.6 * vh);
+      var s1 = s0 + 0.25 * vh;
+      var p = Math.min(1, Math.max(0, (window.scrollY - s0) / (s1 - s0)));
+      stage.style.setProperty("--bag-o", (0.5 + 0.5 * p).toFixed(3));
     }
-    stage.insertBefore(svg, stage.firstChild);
-    stage.classList.add("js-gills");
+    function onChange() {
+      if (!ticking) { ticking = true; requestAnimationFrame(measure); }
+    }
+    window.addEventListener("scroll", onChange, { passive: true });
+    window.addEventListener("resize", onChange);
+    window.addEventListener("load", measure);
+    window.addEventListener("pageshow", measure);
+    measure();
   });
 })();

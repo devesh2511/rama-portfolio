@@ -1,54 +1,25 @@
-/* Mycela: gills grow out from under the cap, and the bag is revealed through them. */
+/* Mycela: just the bag, fading from half to full strength as you scroll. */
 
-.gill-stage {
+.bag-stage {
   display: grid;
   place-items: center;
-  aspect-ratio: 1;
-  width: min(100%, 560px);
   justify-self: center;
+  width: 100%;
 }
-.gill-stage .gills {
-  position: absolute;
-  inset: -6%;
-  width: 112%;
-  height: 112%;
-  overflow: visible;
-  pointer-events: none;
+.bag-cutout {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(80vh, calc(100vh - var(--head-h) - 2rem));
 }
-.gills line {
-  stroke: var(--accent);
-  stroke-width: .55;
-  stroke-linecap: round;
-  stroke-dasharray: 1;
-  stroke-dashoffset: 0;
+@supports (height: 100svh) {
+  .bag-cutout { max-height: min(80svh, calc(100svh - var(--head-h) - 2rem)); }
 }
-.gills line:nth-child(4n) { stroke: var(--haldi); stroke-width: .8; }
 
-.gill-photo {
-  position: relative;
-  z-index: 1;
-  width: 64%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  overflow: hidden;
-  box-shadow: 0 0 0 6px var(--paper), 0 18px 40px rgba(15, 76, 85, .3);
-}
-.gill-photo img { width: 100%; height: 100%; object-fit: cover; }
-
-/* the starting state only applies once JS has built the gills */
-.gill-stage.js-gills:not(.is-in) .gills line { stroke-dashoffset: 1; }
-.gill-stage.js-gills:not(.is-in) .gill-photo img { clip-path: circle(0% at 50% 55%); }
-
-.gill-stage.js-gills.is-in .gills line {
-  transition: stroke-dashoffset 600ms var(--ease-out);
-  transition-delay: calc(var(--i, 0) * 6ms);
-}
-.gill-stage.js-gills .gill-photo img {
-  clip-path: circle(75% at 50% 55%);
-  transition: clip-path 900ms cubic-bezier(.2, .8, .2, 1) 150ms;
-}
+/* the faded state only applies once JS is driving it */
+.bag-stage.js-fade .bag-cutout { opacity: var(--bag-o, .5); }
 
 @media (prefers-reduced-motion: reduce) {
-  .gill-stage.js-gills:not(.is-in) .gills line { stroke-dashoffset: 0; }
-  .gill-stage.js-gills:not(.is-in) .gill-photo img { clip-path: none; }
+  .bag-stage.js-fade .bag-cutout { opacity: 1; }
 }

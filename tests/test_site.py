@@ -321,6 +321,22 @@ class TestProjects(unittest.TestCase):
         self.assertIn("mushroom-inspired leather bag collection", text)
         self.assertNotIn("CONEPT", read("work/mycela.html"))
 
+    def test_mycela_hero_is_bag_only(self):
+        root = parse("work/mycela.html")
+        hero = root.find_all(has_class("project-hero"))[0]
+        imgs = hero.find_all(by_tag("img"))
+        self.assertEqual(len(imgs), 1)
+        self.assertIn("mycela-hero-cutout-800.webp", imgs[0].attrs.get("src", ""))
+        self.assertIn("bag-cutout", imgs[0].attrs.get("class", ""))
+        self.assertFalse(hero.find_all(has_class("gill-stage")) or hero.find_all(has_class("gill-photo")))
+        css, js = read("css/sig/mycela.css"), read("js/sig/mycela.js")
+        self.assertNotIn("gill", css + js)
+        # the faded state exists only under .js-fade, so no-JS shows the bag at full strength
+        faded = [(sel, body) for sel, body in re.findall(r"([^{}]+)\{([^{}]*opacity[^{}]*)\}", css) if "var(--bag-o" in body]
+        self.assertTrue(faded)
+        for sel, body in faded:
+            self.assertIn("js-fade", sel)
+
     def test_orika_content(self):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "work/orika.html")), "work/orika.html missing")
         root = parse("work/orika.html")
