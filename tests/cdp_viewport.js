@@ -109,6 +109,26 @@ async function main() {
   })()`);
   check("about sheet content fits the paper at 320px", spill === "", spill);
 
+  // 3b. contact values stay whole (the email does not break) and labels line up at phone widths
+  for (const w of [320, 375, 414]) {
+    await viewport(w, 800);
+    await go("/index.html", 900);
+    const bad = await evaluate(`(() => {
+      const out = [];
+      const links = [...document.querySelectorAll('.contact-links a')];
+      const xs = new Set();
+      links.forEach((a) => {
+        const kind = a.querySelector('.contact-kind');
+        const rg = document.createRange(); rg.setStartAfter(kind); rg.setEndAfter(a.lastChild);
+        if (rg.getClientRects().length > 1) out.push('wraps:' + a.textContent.trim().split(/\\s+/)[1]);
+        xs.add(Math.round(rg.getBoundingClientRect().left));
+      });
+      if (xs.size > 1) out.push('values start at ' + [...xs].join('/'));
+      return out.join(',');
+    })()`);
+    check(`contact list tidy at ${w}px`, bad === "", bad);
+  }
+
   // 4. pinned stages are not cut off on landscape phones
   for (const [w, h] of [[667, 375], [844, 390], [568, 320]]) {
     await viewport(w, h);

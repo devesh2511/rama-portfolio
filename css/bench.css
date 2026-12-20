@@ -269,6 +269,11 @@ body.mat { background-attachment: local; }
   padding-block: .2rem;
 }
 .contact-links a:hover { color: var(--haldi); }
+/* phones: label above value, and the value sized so the email stays on one line */
+@media (max-width: 699.98px) {
+  .contact-links { gap: 1rem; }
+  .contact-links a { flex-direction: column; align-items: flex-start; gap: .1rem; font-size: min(var(--step-2), 5.6vw); }
+}
 .contact-kind {
   font-family: var(--font-mono);
   font-size: var(--step--1);
