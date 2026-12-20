@@ -12,14 +12,14 @@ IMG = os.path.join(ROOT, "img")
 
 from prep_images import MAPPING, PDF_MAPPING  # noqa: E402
 
-CUTOUT = re.compile(r"sticker|sketch|mockup|wordmark|polaroid|collage")
+CUTOUT = re.compile(r"sticker|sketch|mockup|wordmark|polaroid|collage|cutout")
 
 
 def out(name, size):
     return os.path.join(IMG, f"{name}-{size}.webp")
 
 
-ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["kura-sticker"]
+ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["kura-sticker", "mycela-hero-cutout"]
 
 
 class TestImages(unittest.TestCase):
@@ -48,6 +48,16 @@ class TestImages(unittest.TestCase):
             im = Image.open(out(name, 800))
             self.assertEqual(im.mode, "RGBA", name)
             self.assertLess(im.getpixel((0, 0))[3], 20, name)
+
+    def test_mycela_cutout_is_bag_only(self):
+        im = Image.open(out("mycela-hero-cutout", 800)).convert("RGBA")
+        w, h = im.size
+        # fractions are of the trimmed cutout's width/height
+        self.assertLess(im.getpixel((int(w * .50), int(h * .26)))[3], 20)  # hole inside the handle
+        self.assertGreater(im.getpixel((int(w * .30), int(h * .75)))[3], 235)  # teal body
+        self.assertGreater(im.getpixel((int(w * .62), int(h * .55)))[3], 235)  # pleated panel
+        self.assertLess(im.getpixel((2, h - 2))[3], 20)  # bottom-left corner, no floor
+        self.assertLess(im.getpixel((w - 3, h - 2))[3], 20)  # bottom-right corner, no floor
 
     def test_kura_sticker_has_white_rim(self):
         im = Image.open(out("kura-sticker", 800)).convert("RGBA")

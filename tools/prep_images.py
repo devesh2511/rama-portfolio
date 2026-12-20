@@ -4,7 +4,9 @@ Run:  python tools/prep_images.py
 Originals in assets/ are only read, never written.
 """
 import os
+from collections import deque
 
+import numpy as np
 from PIL import Image, ImageChops, ImageDraw, ImageFilter, ImageOps
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -132,7 +134,7 @@ MATERIAL_LABELS = {
     "kura-mat-11": "swivel hook",
 }
 
-KEEP_ALPHA = ("sticker", "sketch", "mockup", "wordmark", "polaroid", "collage")
+KEEP_ALPHA = ("sticker", "sketch", "mockup", "wordmark", "polaroid", "collage", "cutout")
 
 
 def knockout_white(im):
@@ -186,6 +188,53 @@ def make_oval_sticker(im, upscale=2):
     body.alpha_composite(paper, (pad, pad))
     out.paste(body, (0, 0), mask)
     return out.crop(out.getchannel("A").getbbox())
+
+
+def make_bag_cutout(im):
+    """Key out the pale studio wall and floor around the Mycela hobo bag ("portfolio (9).png")."""
+    rgb = im.convert("RGB")
+    a = np.asarray(rgb).astype(np.float32) / 255
+    mx, mn = a.max(2), a.min(2)
+    sat = np.where(mx > 0, (mx - mn) / np.maximum(mx, 1e-6), 0)
+    bg = ((sat < 0.16) & (mx > 0.55)) | ((sat < 0.3) & (mx > 0.8))
+    h, w = bg.shape
+    # flood-fill the background from the frame edge and from inside the handle hole
+    seeds = [(y, x) for x in range(w) for y in (0, h - 1)] + [(y, x) for y in range(h) for x in (0, w - 1)]
+    seeds.append((round(h * 250 / 912), round(w * 430 / 862)))
+    outside = np.zeros_like(bg)
+    queue = deque()
+    for y, x in seeds:
+        if bg[y, x] and not outside[y, x]:
+            outside[y, x] = True
+            queue.append((y, x))
+    while queue:
+        y, x = queue.popleft()
+        for ny, nx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+            if 0 <= ny < h and 0 <= nx < w and bg[ny, nx] and not outside[ny, nx]:
+                outside[ny, nx] = True
+                queue.append((ny, nx))
+    alpha = Image.fromarray((~outside * 255).astype(np.uint8))
+    alpha = alpha.filter(ImageFilter.MedianFilter(5)).filter(ImageFilter.MinFilter(3))
+    alpha = np.asarray(alpha.filter(ImageFilter.GaussianBlur(1.2))).copy()
+    # the floor shadow touches the bag: clear everything below the yellow bottom rim, column by column
+    yellow = (sat > 0.5) & (a[..., 0] > a[..., 2] + 0.25)
+    top = round(h * 0.83)
+    lowest = np.full(w, -1)
+    for x in range(w):
+        ys = np.nonzero(yellow[top:, x])[0]
+        if len(ys):
+            lowest[x] = top + ys.max()
+    for x in range(w):
+        near = lowest[max(0, x - 6):x + 7]
+        near = near[near >= 0]
+        alpha[(int(np.median(near)) if len(near) else top) + 1:, x] = 0
+    floor = (sat < 0.35) & (mx > 0.6)
+    floor[:round(h * 0.94)] = False
+    alpha[floor] = 0
+    alpha = Image.fromarray(alpha).filter(ImageFilter.GaussianBlur(0.7))
+    out = rgb.copy()
+    out.putalpha(alpha)
+    return trim(out)
 
 
 def trim(im, margin=0.02):
@@ -248,6 +297,10 @@ def main(only=None):
             im = trim(im)
         save_sizes(im, name)
         print("ok", name)
+    if not only or "mycela-hero-cutout" in only:
+        src = ImageOps.exif_transpose(Image.open(os.path.join(SRC, "portfolio (9).png")))
+        save_sizes(make_bag_cutout(src), "mycela-hero-cutout")
+        print("ok mycela-hero-cutout")
     if only and "kura-sticker" not in only:
         return
     # The shell-like dome sketch on bagpack id2 is the cleanest single motif.
