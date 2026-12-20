@@ -177,15 +177,19 @@ async function main() {
       const start = ${bagOpacity};
       const b0 = img.getBoundingClientRect(), de = document.documentElement;
       const room = innerHeight - RS.headH;
-      // desktop: the whole bag stands in the first screen, handle under the header, bottom near the screen's foot
+      // desktop: a little taller than the screen, bottom near the screen's foot, a small slice of the top under the header
+      const hidden = RS.headH - b0.top;
       const fills = innerWidth < 900
         ? b0.height <= room + 1
-        : b0.top >= RS.headH - 1 && b0.top <= RS.headH + 24 && b0.bottom <= innerHeight + 1 && b0.bottom >= innerHeight - 40;
+        : b0.height >= room * 1.05 && hidden > 0 && hidden <= b0.height * 0.12 && b0.bottom <= innerHeight + 1 && b0.bottom >= innerHeight - 40;
       const tagTop = innerWidth < 900 || document.querySelector('.hero-copy .tag').getBoundingClientRect().top <= RS.headH + innerHeight * 0.15;
       const leftOnScreen = b0.left >= 0;
       const copyOnScreen = innerWidth < 900 || document.querySelector('.hero-copy .note').getBoundingClientRect().bottom <= innerHeight;
-      const handleOnScreen = innerWidth < 900 || (b0.top >= RS.headH && b0.top < innerHeight * 0.4);
-      const shown = Math.round((de.clientWidth - b0.left) / b0.width * 1000) / 1000;
+      const title = document.querySelector('.project-title').getBoundingClientRect();
+      const clearOfTitle = innerWidth < 900 || b0.left >= title.right;
+      const probe = document.elementFromPoint((b0.left + b0.right) / 2, Math.max(1, RS.headH - 4));
+      const headerOnTop = innerWidth < 900 || !!(probe && probe.closest('.project-top'));
+      const shown = Math.round((Math.min(b0.right, de.clientWidth) - b0.left) / b0.width * 1000) / 1000;
       const overflowX = de.scrollWidth - de.clientWidth;
       let full = null, seen = 0;
       for (let y = 0; y <= document.documentElement.scrollHeight; y += 10) {
@@ -198,17 +202,18 @@ async function main() {
         }
       }
       scrollTo(0, 0); ${twoFrames}
-      return { start, full, seen: Math.round(seen * 100) / 100, back: ${bagOpacity}, fills, tagTop, leftOnScreen, handleOnScreen, copyOnScreen, shown, overflowX };
+      return { start, full, seen: Math.round(seen * 100) / 100, back: ${bagOpacity}, fills, tagTop, leftOnScreen, clearOfTitle, headerOnTop, copyOnScreen, shown, overflowX };
     })()`);
     check(`mycela bag starts at 50% at ${w}x${h}`, Math.abs(r.start - 0.5) <= 0.03, "start=" + r.start);
     check(`mycela bag reaches 100% while filling >=60% of the screen at ${w}x${h}`, r.full !== null && r.seen >= 0.6, JSON.stringify(r));
     check(`mycela bag fades back at ${w}x${h}`, Math.abs(r.back - 0.5) <= 0.03, "back=" + r.back);
-    check(`mycela bag fills the first screen top to bottom at ${w}x${h}`, r.fills, JSON.stringify(r));
+    check(`mycela bag stands a little taller than the screen, top tucked under the header at ${w}x${h}`, r.fills, JSON.stringify(r));
     check(`mycela title starts at the top of the hero at ${w}x${h}`, r.tagTop);
     check(`mycela bag left edge stays on screen at ${w}x${h}`, r.leftOnScreen);
-    check(`mycela bag handle shows on the first screen at ${w}x${h}`, r.handleOnScreen);
+    check(`mycela header stays above the bag at ${w}x${h}`, r.headerOnTop);
+    check(`mycela bag stays clear of the title at ${w}x${h}`, r.clearOfTitle);
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
-    check(`mycela bag shows 80% of its width at ${w}x${h}`, Math.abs(r.shown - 0.8) <= 0.01, "shown=" + r.shown);
+    check(`mycela bag shows its whole width at ${w}x${h}`, r.shown >= 0.999, "shown=" + r.shown);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
   await viewport(1440, 900);
