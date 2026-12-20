@@ -330,14 +330,19 @@ class TestProjects(unittest.TestCase):
         self.assertIn("bag-cutout", imgs[0].attrs.get("class", ""))
         self.assertFalse(hero.find_all(has_class("gill-stage")) or hero.find_all(has_class("gill-photo")))
         css, js = read("css/sig/mycela.css"), read("js/sig/mycela.js")
-        self.assertNotIn("gill", css + js)
+        for old in ("gill-stage", "gill-photo"):  # the old scroll layout is gone
+            self.assertNotIn(old, css + js)
         self.assertNotIn("--bag-o", css + js)  # the scroll fade is gone
-        # the photo is hidden only while JS runs the spore print, so no-JS shows the bag
+        # the entrance is gill strands now, and it must not read pixels back (blocked from file://)
+        self.assertNotIn("spore", css + js)
+        self.assertIn("gill-strands", css)
+        self.assertNotIn("getImageData", js)
+        # the photo is hidden only while JS runs the gill strands, so no-JS shows the bag
         hidden = [sel for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
                   if "bag-cutout" in sel and re.search(r"opacity\s*:\s*0\s*[;}]?", body + ";") and "opacity: 1" not in body]
         self.assertTrue(hidden)
         for sel in hidden:
-            self.assertIn("js-spore", sel)
+            self.assertIn("js-gills", sel)
             self.assertNotIn("is-printed", sel)
 
     def test_orika_content(self):

@@ -1,24 +1,48 @@
-/* Mycela: spore print entrance. Dots in the bag's own colours fall and settle into its shape,
-   top first like spores dropping from under a cap, then the photo melts in over them. */
+/* Mycela: gill strands entrance. The bag is cut into thin vertical strands of its own photo, like the gills
+   under a mushroom cap. Each drops in slack and sagging, then pulls taut into place, centre first and out to
+   both edges, then the photo melts in over them. */
 (function () {
   "use strict";
-  var TARGET_CELLS = 14000; // grid cells over the whole image box; the transparent ones draw nothing
-  var SETTLE_MS = 1100; // the last dot has landed by now
-  var FALL_MS = 600;    // one dot's fall
+  var SETTLE_MS = 1500; // the last strand is taut by now
+  var DROP_MS = 700;    // one strand's drop
   var MELT_MS = 420;    // a little longer than the CSS opacity transition, then the canvas goes
+  var JITTER_MS = 120;  // so the strands don't open like a machine
+  var SEGMENTS = 40;    // pieces per strand, so it can bend smoothly
+  var SAG = 0.045;      // widest sideways sag, as a share of the bag's width
+  var DROP = 0.2;       // how far above its place a strand starts, as a share of the bag's height
+  var THIN = 0.45;      // a slack strand is this much narrower, so gaps show between threads until they pull taut
+  var MAX_STRANDS = 180, MIN_STRANDS = 40, MIN_WIDTH = 2;
 
   function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
+
+  /* About one strand per 3.2px of bag, never more than 180 and never thinner than 2px. Neighbours sag to
+     opposite sides by slightly different amounts, so the loose edge looks ruffled like gill edges. */
+  function makeStrands(w) {
+    var count = Math.round(Math.min(MAX_STRANDS, Math.max(MIN_STRANDS, w / 3.2)));
+    count = Math.max(1, Math.min(count, Math.floor(w / MIN_WIDTH)));
+    var sw = w / count, rnd = RS.rand(11), strands = [];
+    for (var i = 0; i < count; i++) {
+      var x = i * sw;
+      strands.push({
+        x: x,
+        w: sw,
+        amp: SAG * w * (0.6 + 0.4 * rnd()) * (i % 2 ? 1 : -1),
+        delay: (Math.abs(x + sw / 2 - w / 2) / (w / 2)) * (SETTLE_MS - DROP_MS - JITTER_MS) + rnd() * JITTER_MS,
+      });
+    }
+    return { strands: strands, count: count };
+  }
 
   document.addEventListener("DOMContentLoaded", function () {
     var stage = document.querySelector(".bag-stage");
     var img = stage && stage.querySelector(".bag-cutout");
     if (!img) return;
-    if (RS.reduced) { stage.dataset.spores = "skipped"; return; }
-    stage.classList.add("js-spore");
+    if (RS.reduced) { stage.dataset.gills = "skipped"; return; }
+    stage.classList.add("js-gills");
     var canvas = null;
 
     function finish(state) {
-      stage.dataset.spores = state;
+      stage.dataset.gills = state;
       stage.classList.add("is-printed");
       if (canvas) {
         var done = canvas;
@@ -27,73 +51,72 @@
       }
     }
 
-    /* Each dot is a tiny tile of the photo itself, copied from the spot it lands on. Drawing an image into a
-       canvas works everywhere; reading pixels back is blocked when the page is opened from disk (file://). */
-    function makeDots(w, h, fall) {
-      var gap = Math.max(3, Math.sqrt((w * h) / TARGET_CELLS));
-      var cols = Math.round(w / gap), rows = Math.round(h / gap);
-      var rnd = RS.rand(7);
-      var dots = [];
-      for (var y = 0; y < rows; y++) {
-        for (var x = 0; x < cols; x++) {
-          // land a little off the grid so the settled print looks stippled, not pixelated
-          var tx = (x + 0.5 + (rnd() - 0.5) * 0.7) * gap, ty = (y + 0.5 + (rnd() - 0.5) * 0.7) * gap + fall;
-          dots.push({
-            srcX: x * gap,
-            srcY: y * gap,
-            tx: tx,
-            ty: ty,
-            sx: tx + (rnd() - 0.5) * gap * 8,
-            sy: ty - fall * (0.35 + rnd() * 0.65),
-            delay: ((ty - fall) / h) * (SETTLE_MS - FALL_MS - 120) + rnd() * 120,
-          });
-        }
-      }
-      return { dots: dots, gap: gap, size: Math.max(1.2, gap * 0.85) };
-    }
-
+    /* Strands are cut from a copy of the photo at its on-screen size. Drawing an image into a canvas works
+       everywhere; reading pixels back is blocked when the page is opened from disk (file://), so it never does. */
     function run() {
       var w = img.offsetWidth, h = img.offsetHeight;
       if (!w || !h) { finish("skipped"); return; }
-      var fall = Math.round(h * 0.35);
-      var print = makeDots(w, h, fall);
+      var gills = makeStrands(w), strands = gills.strands;
+      var pad = Math.ceil(SAG * w), fall = Math.round(h * DROP);
       var dpr = Math.min(window.devicePixelRatio || 1, 2);
-      // the photo at its on-screen size, for copying tiles from
       var sheet = document.createElement("canvas");
       sheet.width = Math.round(w * dpr);
       sheet.height = Math.round(h * dpr);
       sheet.getContext("2d").drawImage(img, 0, 0, sheet.width, sheet.height);
 
       canvas = document.createElement("canvas");
-      canvas.className = "spore-print";
+      canvas.className = "gill-strands";
       canvas.setAttribute("aria-hidden", "true");
-      canvas.width = Math.round(w * dpr);
-      canvas.height = Math.round((h + fall) * dpr);
-      canvas.style.width = w + "px";
-      canvas.style.height = h + fall + "px";
-      canvas.style.left = img.offsetLeft + "px";
+      canvas.dataset.strands = gills.count;
+      var cw = w + 2 * pad, ch = h + fall;
+      canvas.width = Math.round(cw * dpr);
+      canvas.height = Math.round(ch * dpr);
+      canvas.style.width = cw + "px";
+      canvas.style.height = ch + "px";
+      canvas.style.left = img.offsetLeft - pad + "px";
       canvas.style.top = img.offsetTop - fall + "px";
       stage.appendChild(canvas);
       var ctx = canvas.getContext("2d");
       ctx.scale(dpr, dpr);
 
-      var s = print.size, half = s / 2, dots = print.dots, src = print.gap * dpr, t0 = performance.now();
+      // each strand's column in sheet pixels, snapped to device pixels and one wider so settled strands leave no seams
+      for (var i = 0; i < strands.length; i++) {
+        var s = strands[i];
+        s.sx = Math.min(sheet.width - 1, Math.round(s.x * dpr));
+        s.sw = Math.min(sheet.width - s.sx, Math.max(1, Math.round((s.x + s.w) * dpr) - s.sx) + 1);
+        s.dx = s.sx / dpr;
+        s.dw = s.sw / dpr;
+      }
+      // each strand's pieces start and end on whole rows of the sheet, so they tile exactly: an overlap would show
+      // as a darker line while the strand is still fading in
+      var rows = [];
+      for (var r = 0; r <= SEGMENTS; r++) rows.push(Math.round(r * sheet.height / SEGMENTS));
+      var t0 = performance.now();
+
       function frame(now) {
         if (!canvas) return;
-        var t = now - t0;
-        ctx.clearRect(0, 0, w, h + fall);
-        for (var k = 0; k < dots.length; k++) {
-          var d = dots[k];
-          var p = (t - d.delay) / FALL_MS;
+        try { draw(now - t0); } catch (e) { finish("skipped"); return; } // never leave the photo hidden
+        if (now - t0 < SETTLE_MS) requestAnimationFrame(frame);
+        else finish("done");
+      }
+
+      function draw(t) {
+        ctx.clearRect(0, 0, cw, ch);
+        for (var i = 0; i < strands.length; i++) {
+          var s = strands[i];
+          var p = (t - s.delay) / DROP_MS;
           if (p <= 0) continue;
           if (p > 1) p = 1;
-          var e = easeOut(p);
-          ctx.globalAlpha = Math.min(1, p * 2.5);
-          ctx.drawImage(sheet, d.srcX * dpr, d.srcY * dpr, src, src,
-            d.sx + (d.tx - d.sx) * e - half, d.sy + (d.ty - d.sy) * e - half, s, s);
+          var e = easeOut(p), slack = 1 - e;
+          ctx.globalAlpha = Math.min(1, p * 2.2);
+          var top = Math.round((fall - fall * slack) * dpr) / dpr;
+          var dw = s.dw * (1 - THIN * slack), inset = (s.dw - dw) / 2;
+          for (var k = 0; k < SEGMENTS; k++) {
+            var r0 = rows[k], rh = rows[k + 1] - r0;
+            var bend = s.amp * Math.sin(Math.PI * (r0 + rh / 2) / sheet.height) * slack;
+            ctx.drawImage(sheet, s.sx, r0, s.sw, rh, pad + s.dx + inset + bend, top + r0 / dpr, dw, rh / dpr);
+          }
         }
-        if (t < SETTLE_MS) requestAnimationFrame(frame);
-        else finish("done");
       }
       requestAnimationFrame(frame);
     }

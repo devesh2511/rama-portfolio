@@ -165,28 +165,33 @@ async function main() {
     }
   }
 
-  // 4c. the Mycela hero bag: whole bag on screen, spore print entrance, then the photo at full strength
+  // 4c. the Mycela hero bag: whole bag on screen, gill strands entrance, then the photo at full strength
   const twoFrames = "await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));";
   for (const [w, h] of [[3840, 2160], [2560, 1440], [1920, 1080], [1440, 900], [1024, 600], [375, 667], [844, 390], [667, 375]]) {
     await viewport(w, h);
     await send("Page.navigate", { url: BASE + "/work/mycela.html" });
-    // watch the entrance from the first frames: spores must show while the photo is still hidden
+    // watch the entrance from the first frames: strands must show while the photo is still hidden
     const during = await evaluate(`(async () => {
-      let sawSpores = false, aligned = null;
-      for (let i = 0; i < 160 && !sawSpores; i++) {
+      let sawStrands = false, aligned = null, strands = 0, strandW = 0;
+      for (let i = 0; i < 160 && !sawStrands; i++) {
         await new Promise((r) => setTimeout(r, 10));
-        const c = document.querySelector('.spore-print'), img = document.querySelector('.bag-cutout');
+        const c = document.querySelector('.gill-strands'), img = document.querySelector('.bag-cutout');
         if (c && img && parseFloat(getComputedStyle(img).opacity) < 0.1) {
-          sawSpores = true;
+          sawStrands = true;
           const a = c.getBoundingClientRect(), b = img.getBoundingClientRect();
-          aligned = Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1;
+          // padded the same on both sides for the sag, and upward for the drop; the bottoms line up
+          aligned = a.left <= b.left + 1 && a.right >= b.right - 1
+            && Math.abs((b.left - a.left) - (a.right - b.right)) <= 1 && Math.abs(a.bottom - b.bottom) <= 1;
+          strands = +c.dataset.strands; strandW = b.width / strands;
         }
       }
-      return { sawSpores, aligned };
+      return { sawStrands, aligned, strands, strandW };
     })()`);
-    check(`mycela spores show before the photo at ${w}x${h}`, during.sawSpores, JSON.stringify(during));
-    check(`mycela spore canvas lines up with the bag at ${w}x${h}`, during.aligned === true);
-    await sleep(2200);
+    check(`mycela gill strands show before the photo at ${w}x${h}`, during.sawStrands, JSON.stringify(during));
+    check(`mycela gill strands canvas lines up with the bag at ${w}x${h}`, during.aligned === true, JSON.stringify(during));
+    check(`mycela strands are thread-thin but at least 2px at ${w}x${h}`,
+      during.strands >= 40 && during.strands <= 200 && during.strandW >= 2, JSON.stringify(during));
+    await sleep(2800);
     const r = await evaluate(`(async () => {
       scrollTo(0, 0); ${twoFrames}
       const stage = document.querySelector('.bag-stage'), img = document.querySelector('.bag-cutout');
@@ -202,12 +207,12 @@ async function main() {
       const clearOfTitle = innerWidth < 900 || b0.left >= title.right;
       const copyOnScreen = innerWidth < 900 || document.querySelector('.hero-copy .note').getBoundingClientRect().bottom <= innerHeight;
       return {
-        state: stage.dataset.spores, opacity: parseFloat(getComputedStyle(img).opacity),
-        leftover: !!document.querySelector('.spore-print'), whole, big, tagTop, clearOfTitle, copyOnScreen,
+        state: stage.dataset.gills, opacity: parseFloat(getComputedStyle(img).opacity),
+        leftover: !!document.querySelector('.gill-strands'), whole, big, tagTop, clearOfTitle, copyOnScreen,
         overflowX: de.scrollWidth - de.clientWidth,
       };
     })()`);
-    check(`mycela spore print finishes on the full-strength photo at ${w}x${h}`, r.state === "done" && r.opacity >= 0.99 && !r.leftover, JSON.stringify(r));
+    check(`mycela gill strands finish on the full-strength photo at ${w}x${h}`, r.state === "done" && r.opacity >= 0.99 && !r.leftover, JSON.stringify(r));
     check(`mycela whole bag is on screen at ${w}x${h}`, r.whole);
     check(`mycela bag is as big as the screen allows at ${w}x${h}`, r.big);
     check(`mycela title starts at the top of the hero at ${w}x${h}`, r.tagTop);
@@ -215,7 +220,7 @@ async function main() {
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
-  // the spore print must also run when the page is opened straight from disk (file://), where pixels can't be read back
+  // the gill strands must also run when the page is opened straight from disk (file://), where pixels can't be read back
   await viewport(1440, 900);
   const fileUrl = "file:///" + require("path").resolve(__dirname, "..", "work", "mycela.html").replace(/\\/g, "/");
   await send("Page.navigate", { url: fileUrl });
@@ -223,19 +228,60 @@ async function main() {
     let saw = false;
     for (let i = 0; i < 160 && !saw; i++) {
       await new Promise((r) => setTimeout(r, 10));
-      saw = !!document.querySelector('.spore-print');
+      saw = !!document.querySelector('.gill-strands');
     }
-    await new Promise((r) => setTimeout(r, 2000));
-    return { saw, state: (document.querySelector('.bag-stage') || {}).dataset?.spores || '' };
+    await new Promise((r) => setTimeout(r, 2600));
+    return { saw, state: (document.querySelector('.bag-stage') || {}).dataset?.gills || '' };
   })()`);
-  check("mycela spore print runs when opened from disk", fromDisk.saw && fromDisk.state === "done", JSON.stringify(fromDisk));
+  check("mycela gill strands run when opened from disk", fromDisk.saw && fromDisk.state === "done", JSON.stringify(fromDisk));
 
   await viewport(1440, 900);
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await go("/work/mycela.html", 800);
-  const calm = await evaluate(`({ state: document.querySelector('.bag-stage').dataset.spores || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity), c: !!document.querySelector('.spore-print') })`);
+  const calm = await evaluate(`({ state: document.querySelector('.bag-stage').dataset.gills || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity), c: !!document.querySelector('.gill-strands') })`);
   check("mycela bag shows at once with reduced motion", calm.o >= 0.99 && !calm.c && calm.state !== "done", JSON.stringify(calm));
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+
+  // the gill strands' own drawing, watched call by call: each strand's pieces must tile exactly (an overlap shows as a
+  // darker line while the strand fades in), and a drawing error mid-run must still end on the photo
+  const probe = await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
+    const P = CanvasRenderingContext2D.prototype, draw = P.drawImage, clear = P.clearRect;
+    const g = window.__gill = { frames: [], cur: null, n: 0, throwAfter: location.search.includes('gill-throw') ? 500 : 0 };
+    P.clearRect = function () {
+      if (this.canvas.className === 'gill-strands') { if (g.cur) g.frames.push(g.cur); g.cur = []; }
+      return clear.apply(this, arguments);
+    };
+    P.drawImage = function (img, sx, sy, sw, sh, dx, dy, dw, dh) {
+      if (this.canvas.className === 'gill-strands' && arguments.length === 9) {
+        if (g.throwAfter && ++g.n > g.throwAfter) throw new Error('probe: drawing failed');
+        if (g.cur && g.frames.length < 12) g.cur.push([sx, sy, sh, dy, dh, img.height]);
+      }
+      return draw.apply(this, arguments);
+    };
+  })()` });
+  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1.5, mobile: false });
+  await go("/work/mycela.html", 2600);
+  const tiles = await evaluate(`(() => {
+    const frame = window.__gill.frames[10] || [], bad = [];
+    const byStrand = {};
+    for (const c of frame) (byStrand[c[0]] = byStrand[c[0]] || []).push(c);
+    for (const k in byStrand) {
+      const rows = byStrand[k].sort((a, b) => a[1] - b[1]);
+      for (let i = 0; i < rows.length; i++) {
+        const [, sy, sh, dy, dh, H] = rows[i];
+        if (sy + sh > H + 1e-9) bad.push('src past sheet ' + k);
+        if (i && Math.abs(rows[i - 1][1] + rows[i - 1][2] - sy) > 1e-9) bad.push('src rows ' + k + ':' + i);
+        if (i && Math.abs(rows[i - 1][3] + rows[i - 1][4] - dy) > 1e-9) bad.push('dest rows ' + k + ':' + i);
+      }
+    }
+    return { calls: frame.length, bad: bad.slice(0, 4), nBad: bad.length };
+  })()`);
+  check("mycela strand pieces tile exactly, no overlapping rows, at 1.5x", tiles.calls > 0 && tiles.nBad === 0, JSON.stringify(tiles));
+  await viewport(1440, 900);
+  await go("/work/mycela.html?gill-throw", 2600);
+  const broke = await evaluate(`({ state: document.querySelector('.bag-stage').dataset.gills || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity), c: !!document.querySelector('.gill-strands') })`);
+  check("mycela shows the photo when drawing a strand fails", broke.state === "skipped" && broke.o >= 0.99 && !broke.c, JSON.stringify(broke));
+  await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: probe.identifier });
 
   // 5. Avanti fan labels are not covered by the neighbouring card
   for (const [w, h] of [[320, 640], [375, 667], [1440, 900]]) {

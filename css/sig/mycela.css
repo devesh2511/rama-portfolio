@@ -1,5 +1,5 @@
-/* Mycela: the whole bag, as large as the first screen allows. It arrives as a spore print:
-   dots in the bag's own colours fall and settle into its shape, then the photo melts in. */
+/* Mycela: the whole bag, as large as the first screen allows. It arrives as gill strands:
+   thin vertical slices of the photo drop in slack, centre first, pull taut, then the photo melts in. */
 
 /* main is the width reference (it excludes the scrollbar) */
 body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip; }
@@ -50,17 +50,110 @@ body[data-project="mycela"] main { container-type: inline-size; overflow-x: clip
   }
 }
 
-/* spore print: the photo waits under the dots only while JS is running the print */
-.bag-stage.js-spore .bag-cutout { opacity: 0; }
-.bag-stage.js-spore.is-printed .bag-cutout { opacity: 1; transition: opacity 400ms var(--ease-out); }
-.spore-print {
+/* gill strands: the photo waits under the strands only while JS is running them */
+.bag-stage.js-gills .bag-cutout { opacity: 0; }
+.bag-stage.js-gills.is-printed .bag-cutout { opacity: 1; transition: opacity 400ms var(--ease-out); }
+.gill-strands {
   position: absolute;
   pointer-events: none;
   transition: opacity 400ms var(--ease-out);
 }
-.bag-stage.is-printed .spore-print { opacity: 0; }
+.bag-stage.is-printed .gill-strands { opacity: 0; }
 
 @media (prefers-reduced-motion: reduce) {
-  .bag-stage.js-spore .bag-cutout { opacity: 1; }
-  .spore-print { display: none; }
+  .bag-stage.js-gills .bag-cutout { opacity: 1; }
+  .gill-strands { display: none; }
+}
+
+/* ---------- ideation: each bag's sketch pages beside the finished bag ----------
+   Two rows, one per bag. Left: the rough page and the refined page, loose and tilted, the second laid
+   over the first. Right: the photo of the bag they became, square to the page. The photo keeps its own
+   shape and sits level with the pages. Below 700px everything stacks: tag, pages, photo. */
+.sheet-section .section-label { position: static; }
+
+.pairings {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: clamp(3.5rem, 8vw, 7rem);
+}
+.pairing {
+  --lap: clamp(.5rem, 1.4vw, 1.25rem);  /* how far the second page overlaps the first */
+  display: grid;
+  grid-template-columns: var(--split, minmax(0, 5fr) minmax(0, 6fr));
+  grid-template-rows: auto auto;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  row-gap: 1rem;
+}
+.pairing-hobo { --split: minmax(0, 1fr) minmax(0, 1fr); }
+
+.pairing .sheets-tag { grid-column: 1; grid-row: 1; margin: 0; line-height: 1; }
+.pairing-sketches { grid-column: 1; grid-row: 2; display: grid; align-content: start; }
+.pairing-photo { grid-column: 2; grid-row: 2; align-self: center; display: block; }
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 92%;
+  background: #FBF7EC;   /* a lighter leaf than the page it lies on */
+  padding: clamp(.45rem, 1.1vw, .9rem);
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .1), 0 12px 26px rgba(40, 30, 10, .14);
+  rotate: var(--r, 0deg);
+  transition: rotate 240ms var(--ease-out), scale 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+.sheet img { display: block; width: 100%; height: auto; }
+.sheet + .sheet { justify-self: end; margin-top: calc(var(--lap) * -1); z-index: 2; }
+
+/* picking a page up: it comes to the top and squares up */
+.sheet:hover,
+.sheet:focus-visible {
+  z-index: 3;
+  rotate: 0deg;
+  scale: 1.015;
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .1), 0 22px 40px rgba(40, 30, 10, .2);
+}
+
+.pairing-photo img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .12), 0 16px 34px rgba(40, 30, 10, .2);
+}
+
+@media (max-width: 699.98px) {
+  .pairing { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: .9rem; }
+  .pairing .sheets-tag, .pairing-sketches, .pairing-photo { grid-column: 1; grid-row: auto; }
+  .pairing-sketches { row-gap: 0; }
+  .pairing-photo { margin-top: .6rem; }
+}
+
+/* entrance, once per row: the two pages are dealt onto the bench, then the finished bag slides out
+   from under them, left to right */
+.pairing[data-reveal] .sheet {
+  transition: opacity 240ms var(--ease-out) var(--deal, 0ms), transform 560ms var(--ease-thud) var(--deal, 0ms),
+    rotate 240ms var(--ease-out), scale 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+.pairing[data-reveal] .sheet + .sheet { --deal: 90ms; }
+.pairing[data-reveal]:not(.is-in) .sheet { opacity: 0; transform: translateY(-1.75rem) rotate(calc(var(--r, 0deg) * 4)); }
+.pairing[data-reveal] .pairing-photo {
+  transition: clip-path 640ms var(--ease-out) 260ms, transform 640ms var(--ease-out) 260ms;
+}
+.pairing[data-reveal]:not(.is-in) .pairing-photo { clip-path: inset(0 100% 0 0); transform: translateX(-2.5rem); }
+.pairing[data-reveal] .sheets-tag { transition: opacity 300ms var(--ease-out) 200ms; }
+.pairing[data-reveal]:not(.is-in) .sheets-tag { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pairing[data-reveal] .sheet, .pairing[data-reveal] .pairing-photo, .pairing[data-reveal] .sheets-tag { transition: none; }
+  .pairing[data-reveal]:not(.is-in) .sheet,
+  .pairing[data-reveal]:not(.is-in) .pairing-photo,
+  .pairing[data-reveal]:not(.is-in) .sheets-tag { opacity: 1; transform: none; clip-path: none; }
+}
+
+/* ---------- the collection: one photo of all three bags ---------- */
+.collection-shot { display: block; }
+.collection-shot img {
+  display: block;
+  width: 100%;
+  height: auto;
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .12), 0 16px 34px rgba(40, 30, 10, .2);
 }

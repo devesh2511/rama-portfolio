@@ -36,6 +36,8 @@ MAPPING = {
     "mycela-final-lifestyle": "portfolio (7).png",
     "mycela-final-hobo": "portfolio (9).png",
     "mycela-final-soil": "20261204_133832.jpg.jpeg",
+    "mycela-final-soil-wide": "20261204_133832.jpg.jpeg",  # upright, handle at the top
+    "mycela-final-collection": "mycela-collection.jpeg",  # all three bags together
     "mycela-swatch-yellow": "portfolio (4).png",
     "mycela-swatch-green": "portfolio (5).png",
     "mycela-swatch-cream": "portfolio (8).png",
@@ -135,6 +137,31 @@ MATERIAL_LABELS = {
 }
 
 KEEP_ALPHA = ("sticker", "sketch", "mockup", "wordmark", "polaroid", "collage", "cutout")
+
+# The Mycela sketch scans are landscape pages saved sideways: turn them counter-clockwise.
+ROTATE_CCW = {"mycela-sketch-1", "mycela-sketch-2", "mycela-sketch-3", "mycela-sketch-4"}
+
+# Photos that need turning clockwise after EXIF orientation is applied.
+ROTATE_CW = {"mycela-final-soil-wide"}
+
+# Scanner dirt on those pages (corner blotches, page-edge bars), as fractions (x0, y0, x1, y1)
+# of the page after rotating. Only empty margins are listed, never drawing.
+SCAN_JUNK = {
+    "mycela-sketch-1": [(0.70, 0.73, 0.79, 0.80), (0.21, 0.765, 0.278, 0.80)],
+    "mycela-sketch-2": [(0.11, 0.10, 0.125, 0.17), (0.10, 0.905, 0.90, 0.94), (0.84, 0.875, 0.90, 0.94)],
+    "mycela-sketch-3": [(0.57, 0.105, 0.88, 0.13), (0.74, 0.84, 0.88, 0.90)],
+    "mycela-sketch-4": [(0.07, 0.915, 0.45, 0.95), (0.89, 0.92, 0.93, 0.95)],
+}
+
+
+def erase_junk(im, boxes):
+    """Make the given fractional boxes fully transparent."""
+    alpha = im.getchannel("A")
+    draw = ImageDraw.Draw(alpha)
+    for x0, y0, x1, y1 in boxes:
+        draw.rectangle([x0 * im.width, y0 * im.height, x1 * im.width, y1 * im.height], fill=0)
+    im.putalpha(alpha)
+    return im
 
 
 def knockout_white(im):
@@ -291,6 +318,12 @@ def main(only=None):
         im = ImageOps.exif_transpose(Image.open(os.path.join(SRC, src)))
         if "sketch" in name:
             im = knockout_white(im)
+        if name in ROTATE_CCW:
+            im = im.rotate(90, expand=True)
+        if name in ROTATE_CW:
+            im = im.rotate(-90, expand=True)
+        if name in SCAN_JUNK:
+            im = erase_junk(im, SCAN_JUNK[name])
         elif any(k in name for k in KEEP_ALPHA):
             im = im.convert("RGBA")
         if "sticker" in name or "sketch" in name:
