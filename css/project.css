@@ -36,7 +36,8 @@ body[data-project] {
   padding: clamp(2.5rem, 6vw, 5.5rem) var(--gutter) clamp(2rem, 5vw, 4rem);
 }
 .hero-copy { display: grid; justify-items: start; gap: 1.1rem; }
-.hero-copy .tag { color: var(--accent-ink); }
+.hero-copy .tag { color: var(--accent-ink); white-space: normal; }
+.project-title { overflow-wrap: anywhere; }
 .project-title {
   font-size: var(--step-4);
   letter-spacing: -0.04em;
@@ -207,7 +208,7 @@ a[data-lightbox] { display: block; cursor: zoom-in; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 899.98px) {
-  .project-hero { grid-template-columns: 1fr; }
+  .project-hero { grid-template-columns: minmax(0, 1fr); }
   .section-label, .section-body { grid-column: 1 / -1; }
   .section-label { position: static; }
   .concept-grid { grid-template-columns: 1fr; }

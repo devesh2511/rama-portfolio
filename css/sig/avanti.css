@@ -1,0 +1,106 @@
+/* Avanti: the lid lifts, "take your time" is revealed, and three routes fan out like a hand of cards. */
+
+.unbox {
+  position: relative;
+  width: min(100%, 460px);
+  aspect-ratio: 1;
+  margin-inline: auto;
+  perspective: 1200px;
+}
+
+.box-inside {
+  position: absolute;
+  inset: 0;
+  background: #4A0A13;
+  border: 10px solid var(--avanti);
+  outline: 2px solid var(--haldi);
+  outline-offset: -18px;
+  box-shadow: inset 0 18px 40px rgba(0, 0, 0, .55), 0 22px 40px rgba(60, 10, 20, .3);
+  overflow: hidden;
+}
+.box-words {
+  position: absolute;
+  top: 9%;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-weight: 800;
+  font-size: clamp(1.9rem, 1rem + 4vw, 3.4rem);
+  line-height: .9;
+  letter-spacing: -0.03em;
+  text-transform: uppercase;
+  color: var(--haldi);
+  max-width: none;
+}
+
+.fan {
+  position: absolute;
+  left: 50%;
+  bottom: 6%;
+  width: 34%;
+  aspect-ratio: 3 / 4;
+  transform: translateX(-50%);
+}
+.fan-card {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  gap: .2rem;
+  padding: .35rem .35rem .3rem;
+  background: var(--paper);
+  border-radius: 6px;
+  box-shadow: 0 8px 16px rgba(0, 0, 0, .35);
+  transform-origin: 50% 110%;
+  transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg));
+  transition: transform 450ms var(--ease-out) 500ms, opacity 200ms linear 500ms;
+}
+.fan-card:nth-child(1) { --tx: -62%; --rot: -14deg; }
+.fan-card:nth-child(2) { --tx: 0%; --rot: 0deg; z-index: 2; }
+.fan-card:nth-child(3) { --tx: 62%; --rot: 14deg; }
+.fan-card img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 3px; background: #fff; min-height: 0; }
+.fan-card span {
+  font-family: var(--font-mono);
+  font-size: clamp(.6rem, .5rem + .4vw, .75rem);
+  color: var(--avanti);
+  text-align: center;
+}
+.fan-card:hover, .fan-card:focus-visible {
+  transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg)) translateY(-10px);
+  transition-delay: 0ms;
+  transition-duration: 200ms;
+  z-index: 3;
+}
+
+.lid {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    repeating-linear-gradient(45deg, rgba(228, 176, 33, .12) 0 2px, transparent 2px 14px),
+    var(--avanti);
+  border: 10px solid #5A0C17;
+  outline: 3px double var(--haldi);
+  outline-offset: -20px;
+  transform-origin: 50% 0;
+  transform: rotateX(-110deg);
+  transition: transform 700ms var(--ease-out);
+  backface-visibility: hidden;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .3);
+}
+.lid img { width: 46%; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
+
+/* closed state only once JS has taken over (no JS: the box is simply open) */
+.unbox.js-unbox:not(.is-in) .lid { transform: rotateX(0deg); }
+.unbox.js-unbox:not(.is-in) .fan-card { transform: translateY(40%) rotate(0deg); opacity: 0; }
+
+.routes { gap: 3rem; }
+.route { scroll-margin-top: 2rem; }
+.route .cluster { grid-template-columns: repeat(auto-fill, minmax(min(240px, 44%), 1fr)); }
+.trio img { width: 100%; box-shadow: 0 14px 30px rgba(60, 10, 20, .2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .unbox.js-unbox:not(.is-in) .lid { transform: rotateX(-110deg); }
+  .unbox.js-unbox:not(.is-in) .fan-card { transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg)); opacity: 1; }
+}

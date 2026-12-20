@@ -329,6 +329,26 @@ class TestProjects(unittest.TestCase):
             self.assertTrue(any(f"orika-compress-{i}-" in s for s in srcs), i)
         self.assertTrue(stage[0].find_all(has_class("fold-panel")))
 
+    def test_avanti_content(self):
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "work/avanti.html")), "work/avanti.html missing")
+        src = read("work/avanti.html")
+        root = parse("work/avanti.html")
+        text = root.all_text()
+        for s in ("Internship project", "brief by Avarth", "truck art", "playing cards", "matchboxes"):
+            self.assertIn(s, text)
+        unbox = root.find_all(has_class("unbox"))
+        self.assertEqual(len(unbox), 1)
+        self.assertTrue(unbox[0].find_all(has_class("lid")))
+        fan = unbox[0].find_all(has_class("fan"))
+        self.assertTrue(fan)
+        cards = fan[0].find_all(lambda n: n.tag == "button" and "fan-card" in n.classes())
+        self.assertEqual([c.attrs.get("data-target") for c in cards], ["route-truck", "route-cards", "route-box"])
+        ids = ids_in("work/avanti.html")
+        for t in ("route-truck", "route-cards", "route-box"):
+            self.assertIn(t, ids)
+        self.assertIn("avanti-sketch-cards", src)
+        self.assertNotIn("cards1", src)
+
 
 if __name__ == "__main__":
     unittest.main()
