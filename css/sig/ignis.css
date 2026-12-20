@@ -1,0 +1,69 @@
+/* Ignis: lava pours down over the hero, cools from carnelian to basalt, and sets the piece into it. */
+
+.lava-stage {
+  position: relative;
+  width: min(100%, 520px);
+  aspect-ratio: 1 / 1.08;
+  justify-self: center;
+}
+.lava {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lava-hot { fill: var(--ignis); transform: translateY(1.6px); }
+.lava-flow { fill: #3A2A24; }
+
+.lava-piece {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  bottom: 4%;
+  width: 52%;
+  transform: translateX(-50%) rotate(-2deg);
+  background: #fff;
+  padding: .45rem;
+  box-shadow: 0 0 0 5px #3A2A24, 0 18px 40px rgba(58, 42, 36, .45);
+}
+.lava-piece img { width: 100%; }
+
+/* motion, only once JS has poured the shapes in */
+.lava-stage.js-lava .lava circle,
+.lava-stage.js-lava .lava .stream {
+  transition: transform 1100ms cubic-bezier(.55, 0, .75, .45);
+  transition-delay: var(--delay, 0ms);
+}
+.lava .stream { transform-box: fill-box; transform-origin: 50% 0; }
+.lava circle { transform: translateY(calc(var(--d, 0) * 1px)); }
+.lava-stage.js-lava:not(.is-in) .lava circle { transform: translateY(0); }
+.lava-stage.js-lava:not(.is-in) .lava .stream { transform: scaleY(0); }
+
+.lava-stage.js-lava .lava-flow { transition: fill 1200ms linear 600ms; }
+.lava-stage.js-lava:not(.is-in) .lava-flow { fill: var(--ignis); }
+
+/* a brief ember glow when a finished piece is pointed at */
+@keyframes ember {
+  0% { box-shadow: 0 12px 30px rgba(40, 30, 10, .18); }
+  33% { box-shadow: 0 0 40px rgba(226, 85, 27, .55), 0 12px 30px rgba(40, 30, 10, .18); }
+  100% { box-shadow: 0 12px 30px rgba(40, 30, 10, .18); }
+}
+body[data-project="ignis"] .showcase a:hover img,
+body[data-project="ignis"] .showcase a:focus-visible img { animation: ember 600ms ease-out; }
+
+.ignis-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(1.5rem, 3vw, 3rem); }
+.ignis-groups .cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ignis-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ignis-side > :nth-child(even) { margin-inline-start: 0; margin-top: 2.5rem; }
+
+@media (max-width: 699.98px) {
+  .ignis-groups { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lava-stage.js-lava:not(.is-in) .lava circle { transform: translateY(calc(var(--d, 0) * 1px)); }
+  .lava-stage.js-lava:not(.is-in) .lava .stream { transform: none; }
+  .lava-stage.js-lava:not(.is-in) .lava-flow { fill: #3A2A24; }
+  body[data-project="ignis"] .showcase a:hover img { animation: none; }
+}

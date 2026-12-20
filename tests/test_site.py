@@ -349,6 +349,22 @@ class TestProjects(unittest.TestCase):
         self.assertIn("avanti-sketch-cards", src)
         self.assertNotIn("cards1", src)
 
+    def test_ignis_content(self):
+        self.assertTrue(os.path.exists(os.path.join(ROOT, "work/ignis.html")), "work/ignis.html missing")
+        src = read("work/ignis.html")
+        root = parse("work/ignis.html")
+        text = root.all_text()
+        self.assertIn("volcanic eruptions", text)
+        self.assertIn("Conventional jewellery often relies on predictable", text)
+        ids = ids_in("work/ignis.html")
+        for g in ("ideation-ring", "ideation-earring", "ideation-bracelet", "ideation-nosepin"):
+            self.assertIn(g, ids)
+        lava = root.find_all(has_class("lava"))
+        self.assertTrue(lava)
+        self.assertTrue([n for n in lava[0].iter() if n.tag == "filter" and n.attrs.get("id") == "goo"])
+        for f in ("earring", "earring-worn", "ring", "bracelet", "nosepin"):
+            self.assertIn(f"ignis-final-{f}-", src)
+
 
 if __name__ == "__main__":
     unittest.main()
