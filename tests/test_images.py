@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 IMG = os.path.join(ROOT, "img")
 
-from prep_images import MAPPING  # noqa: E402
+from prep_images import MAPPING, PDF_MAPPING  # noqa: E402
 
 CUTOUT = re.compile(r"sticker|sketch|mockup|wordmark|polaroid|collage")
 
@@ -19,7 +19,7 @@ def out(name, size):
     return os.path.join(IMG, f"{name}-{size}.webp")
 
 
-ALL_NAMES = list(MAPPING) + ["kura-sticker"]
+ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["kura-sticker"]
 
 
 class TestImages(unittest.TestCase):

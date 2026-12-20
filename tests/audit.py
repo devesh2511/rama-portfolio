@@ -29,9 +29,31 @@ def chrome(args):
                           timeout=120)
 
 
+FRAME = """<!doctype html><html><head><meta charset="utf-8">
+<style>html,body{margin:0;background:#888}iframe{border:0;display:block}</style></head>
+<body><iframe src="%s" width="%d" height="%d"></iframe>
+<script>
+window.addEventListener("message", function (e) {
+  if (!e.data || !e.data.audit) return;
+  var a = e.data.audit;
+  for (var k in a) document.documentElement.setAttribute("data-audit-" + k, a[k] == null ? "" : a[k]);
+});
+</script></body></html>"""
+
+
 def attr(dom, name):
     m = re.search(r'data-audit-%s="([^"]*)"' % name, dom)
     return m.group(1) if m else None
+
+
+def crop_to(shot, w):
+    try:
+        from PIL import Image
+
+        im = Image.open(shot)
+        im.crop((0, 0, min(w, im.width), im.height)).save(shot)
+    except Exception:
+        pass
 
 
 def main():
@@ -73,14 +95,19 @@ def main():
         html = re.sub(r"<head[^>]*>", lambda m: m.group(0) + inject, html, count=1)
         with open(target, "w", encoding="utf-8") as f:
             f.write(html)
-        url = "file:///" + target.replace("\\", "/")
+        page_url = "file:///" + target.replace("\\", "/")
         for w in [int(x) for x in a.widths.split(",")]:
-            size = f"--window-size={w},{a.height}"
-            r = chrome(extra + [size, "--virtual-time-budget=4000", "--dump-dom", url])
+            # Chrome's window can't go below ~512px, so each width is an iframe of exactly w px.
+            frame = os.path.join(tmp, f"frame-{w}.html")
+            with open(frame, "w", encoding="utf-8") as f:
+                f.write(FRAME % (page_url, w, a.height))
+            url = "file:///" + frame.replace("\\", "/")
+            size = f"--window-size={max(w, 600)},{a.height}"
+            r = chrome(extra + [size, "--virtual-time-budget=5000", "--dump-dom", url])
             dom = r.stdout
-            ov, br, er, st = (attr(dom, k) for k in ("overflow", "broken", "errors", "stitches"))
+            ov, br, er, st, vw = (attr(dom, k) for k in ("overflow", "broken", "errors", "stitches", "vw"))
             ok = ov is not None and int(ov) <= 0 and br == "0" and er == "0"
-            line = f"{rel} {w} overflow={ov} broken={br} errors={er} stitches={st}"
+            line = f"{rel} {w} vw={vw} overflow={ov} broken={br} errors={er} stitches={st}"
             if not ok:
                 failed += 1
                 line += "  FAIL " + (attr(dom, "error-list") or "")
@@ -88,7 +115,8 @@ def main():
             if a.screens:
                 name = rel.replace("/", "_").replace(".html", "")
                 shot = os.path.join(ROOT, a.screens, f"{name}-{w}{'-reduced' if a.reduced else ''}.png")
-                chrome(extra + [size, "--virtual-time-budget=4000", f"--screenshot={shot}", url])
+                chrome(extra + [size, "--virtual-time-budget=5000", f"--screenshot={shot}", url])
+                crop_to(shot, w)
     shutil.rmtree(tmp, ignore_errors=True)
     print("FAILED" if failed else "PASSED", f"({failed} failing)")
     sys.exit(1 if failed else 0)

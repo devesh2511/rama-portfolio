@@ -97,6 +97,24 @@ MAPPING = {
 for i, n in enumerate(range(17, 28), start=1):
     MAPPING[f"kura-mat-{i:02d}"] = f"portfolio ({n}).png"
 
+# Higher-resolution originals embedded in assets/portfolio.pdf: name -> (page, image name).
+# These override MAPPING entries with the same name; ignis-render-* are extra.
+PDF_MAPPING = {
+    "ignis-final-earring-worn": (22, "X4.png"),
+    "ignis-final-ring": (22, "X13.png"),
+    "ignis-final-bracelet": (23, "X4.png"),
+    "ignis-final-nosepin": (23, "X12.png"),
+    "ignis-render-1": (22, "X6.png"),
+    "ignis-render-2": (22, "X12.png"),
+    "ignis-render-3": (23, "X6.png"),
+    "ignis-render-4": (23, "X13.png"),
+    "kura-fold-1": (29, "X7.png"),
+    "kura-fold-2": (29, "X6.png"),
+    "kura-fold-3": (29, "X4.png"),
+    "kura-final-wide": (30, "X6.png"),
+    "kura-final-shoes": (30, "X4.png"),
+}
+
 # Labels for the Kura Kura materials flat-lay (read by the page builder).
 MATERIAL_LABELS = {
     "kura-mat-01": "reinforcement board",
@@ -168,6 +186,16 @@ def make_oval_sticker(im, upscale=2):
     return out.crop(out.getchannel("A").getbbox())
 
 
+def trim(im, margin=0.02):
+    """Crop to visible pixels (alpha > 24) plus a small transparent margin."""
+    box = im.getchannel("A").point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not box:
+        return im
+    m = round(max(im.size) * margin)
+    return im.crop((max(0, box[0] - m), max(0, box[1] - m),
+                    min(im.width, box[2] + m), min(im.height, box[3] + m)))
+
+
 def save_sizes(im, name):
     keep_alpha = any(k in name for k in KEEP_ALPHA)
     if not keep_alpha:
@@ -188,17 +216,34 @@ def save_sizes(im, name):
             r = r.resize((round(r.width * 0.85), round(r.height * 0.85)), Image.LANCZOS)
 
 
+def pdf_image(reader, page, image_name):
+    for im in reader.pages[page - 1].images:
+        if im.name == image_name:
+            return im.image
+    raise KeyError(f"page {page}: {image_name}")
+
+
 def main(only=None):
     """Process every mapping entry, or only the names given on the command line."""
     os.makedirs(OUT, exist_ok=True)
+    pdf_names = [n for n in PDF_MAPPING if not only or n in only]
+    if pdf_names:
+        import pypdf
+
+        reader = pypdf.PdfReader(os.path.join(SRC, "portfolio.pdf"))
+        for name in pdf_names:
+            save_sizes(pdf_image(reader, *PDF_MAPPING[name]), name)
+            print("ok", name, "(pdf)")
     for name, src in MAPPING.items():
-        if only and name not in only:
+        if name in PDF_MAPPING or (only and name not in only):
             continue
         im = ImageOps.exif_transpose(Image.open(os.path.join(SRC, src)))
         if "sketch" in name:
             im = knockout_white(im)
         elif any(k in name for k in KEEP_ALPHA):
             im = im.convert("RGBA")
+        if "sticker" in name or "sketch" in name:
+            im = trim(im)
         save_sizes(im, name)
         print("ok", name)
     if only and "kura-sticker" not in only:

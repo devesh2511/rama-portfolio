@@ -19,9 +19,17 @@
       var scriptErrors = errors.filter(function (m) { return m.indexOf("cdn.jsdelivr.net") === -1; });
       de.setAttribute("data-audit-overflow", String(de.scrollWidth - window.innerWidth));
       de.setAttribute("data-audit-broken", String(broken));
+      de.setAttribute("data-audit-vw", String(window.innerWidth));
       de.setAttribute("data-audit-errors", String(scriptErrors.length));
       de.setAttribute("data-audit-error-list", scriptErrors.join(" | ").slice(0, 400));
       de.setAttribute("data-audit-stitches", String(document.querySelectorAll(".stitch-layer path").length));
+      if (window.parent !== window) {
+        var out = {};
+        ["overflow", "broken", "vw", "errors", "error-list", "stitches"].forEach(function (k) {
+          out[k] = de.getAttribute("data-audit-" + k);
+        });
+        window.parent.postMessage({ audit: out }, "*");
+      }
     }, 1500);
   });
 })();

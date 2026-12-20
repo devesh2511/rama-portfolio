@@ -147,6 +147,9 @@ class TestFoundation(unittest.TestCase):
                 if not local(url):
                     continue
                 target = resolve(page, url)
+                rel_target = os.path.relpath(target, ROOT).replace(os.sep, "/")
+                if rel_target in PAGES and not os.path.exists(target):
+                    continue  # planned page not built yet; test_all_pages_exist covers it
                 self.assertTrue(os.path.exists(target), f"{page}: {url}")
                 if "#" in url and url.split("#")[1]:
                     rel = os.path.relpath(target, ROOT).replace(os.sep, "/")
@@ -217,6 +220,44 @@ class TestFoundation(unittest.TestCase):
     def test_reduced_motion_blocks(self):
         for css in ["css/base.css"] + files("css/sig/*.css"):
             self.assertRegex(read(css), r"@media\s*\(prefers-reduced-motion:\s*reduce\)", css)
+
+
+class TestBench(unittest.TestCase):
+    def setUp(self):
+        self.root = parse("index.html")
+
+    def test_bench_objects(self):
+        objs = self.root.find_all(lambda n: n.tag == "a" and "bench-object" in n.classes())
+        self.assertEqual([o.attrs.get("href") for o in objs], [f"work/{s}.html" for s in SLUGS])
+        for i, (o, slug) in enumerate(zip(objs, SLUGS), start=1):
+            imgs = o.find_all(by_tag("img"))
+            self.assertTrue(any(f"view-transition-name:vt-{slug}" in style_of(im) for im in imgs), slug)
+            tags = o.find_all(has_class("tag"))
+            self.assertTrue(tags and tags[0].all_text().strip().startswith(f"0{i}/"), slug)
+
+    def test_bench_sections(self):
+        ids = ids_in("index.html")
+        for sec in ("work", "about", "contact"):
+            self.assertIn(sec, ids)
+
+    def test_about_content(self):
+        about = [n for n in self.root.iter() if n.attrs.get("id") == "about"][0].all_text()
+        for s in ("Footwear Design & Development Institute", "THE PAR LIFE", "VERO MODA", "AVARTH", "Rhino"):
+            self.assertIn(s, about)
+
+    def test_contact_placeholders(self):
+        contact = [n for n in self.root.iter() if n.attrs.get("id") == "contact"][0]
+        links = [a for a in contact.find_all(by_tag("a")) if re.match(r"^(mailto:|https?:)", a.attrs.get("href", ""))]
+        self.assertGreaterEqual(len(links), 3)
+        for a in links:
+            self.assertIn("data-placeholder", a.attrs, a.attrs.get("href"))
+
+    def test_eager_image_weight(self):
+        total = 0
+        for img in self.root.find_all(by_tag("img")):
+            if img.attrs.get("loading") != "lazy":
+                total += os.path.getsize(resolve("index.html", img.attrs["src"]))
+        self.assertLessEqual(total, 900 * 1024)
 
 
 if __name__ == "__main__":
