@@ -328,22 +328,34 @@ class TestProjects(unittest.TestCase):
         self.assertEqual(len(imgs), 1)
         self.assertIn("mycela-hero-cutout-800.webp", imgs[0].attrs.get("src", ""))
         self.assertIn("bag-cutout", imgs[0].attrs.get("class", ""))
-        self.assertFalse(hero.find_all(has_class("gill-stage")) or hero.find_all(has_class("gill-photo")))
         css, js = read("css/sig/mycela.css"), read("js/sig/mycela.js")
-        for old in ("gill-stage", "gill-photo"):  # the old scroll layout is gone
-            self.assertNotIn(old, css + js)
+        data = read("js/sig/mycela-panels.js")
         self.assertNotIn("--bag-o", css + js)  # the scroll fade is gone
-        # the entrance is gill strands now, and it must not read pixels back (blocked from file://)
-        self.assertNotIn("spore", css + js)
-        self.assertIn("gill-strands", css)
-        self.assertNotIn("getImageData", js)
-        # the photo is hidden only while JS runs the gill strands, so no-JS shows the bag
+        # the entrance is stitched panels now; no gill strands or spore print left behind
+        for gone in ("gill", "spore"):
+            self.assertNotIn(gone, css + js)
+        self.assertIn("bag-panels", css)
+        # panels clip the photo; nothing reads pixels back (blocked when opened from disk)
+        self.assertNotIn("getImageData", js + data)
+        # the hero sits in a scroll track so it can hold while the bag is stitched
+        node, in_track = hero.parent, False
+        while node is not None:
+            in_track = in_track or "hero-track" in node.classes()
+            node = node.parent
+        self.assertTrue(in_track, "the hero is not inside .hero-track")
+        # the traced panel data loads before the script that uses it, both deferred
+        srcs = [(sc.attrs.get("src", ""), "defer" in sc.attrs) for sc in root.find_all(by_tag("script"))]
+        names = [src for src, _ in srcs]
+        self.assertIn("../js/sig/mycela-panels.js", names)
+        self.assertLess(names.index("../js/sig/mycela-panels.js"), names.index("../js/sig/mycela.js"))
+        self.assertTrue(all(d for src, d in srcs if src.startswith("../js/sig/mycela")))
+        # the photo is hidden only while JS shows the panels, so no-JS shows the bag
         hidden = [sel for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css)
                   if "bag-cutout" in sel and re.search(r"opacity\s*:\s*0\s*[;}]?", body + ";") and "opacity: 1" not in body]
         self.assertTrue(hidden)
         for sel in hidden:
-            self.assertIn("js-gills", sel)
-            self.assertNotIn("is-printed", sel)
+            self.assertIn("js-panels", sel)
+            self.assertNotIn("is-done", sel)
 
     def test_orika_content(self):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "work/orika.html")), "work/orika.html missing")

@@ -71,6 +71,8 @@ async function main() {
   await go("/work/mycela.html", 3000);
   const alive = await evaluate("typeof window.RS === 'object' && document.querySelectorAll('.mat-ruler span, .mat-ruler *').length > 0");
   check("site scripts run while the CDN hangs", alive === true);
+  const panelsNoCdn = await evaluate("(document.querySelector('.bag-stage') || {}).dataset?.panels || ''");
+  check("mycela panels build while the CDN hangs", panelsNoCdn === "apart", panelsNoCdn);
   await scrollThrough();
   const n = await evaluate("document.querySelectorAll('.stitch-layer path').length");
   check("stitches fall back while the CDN hangs", n > 0, "paths=" + n);
@@ -165,36 +167,80 @@ async function main() {
     }
   }
 
-  // 4c. the Mycela hero bag: whole bag on screen, gill strands entrance, then the photo at full strength
+  // 4c. the Mycela hero bag: its leather panels start apart and are stitched together as the hero is scrolled through
   const twoFrames = "await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));";
+  // where the hero pins and unpins, in page scroll px; short screens don't pin and count from the page top
+  const pinGeom = `(() => {
+    const track = document.querySelector('.hero-track'), hero = document.querySelector('.project-hero');
+    const pinning = track.classList.contains('js-pin');
+    const pinStart = pinning ? Math.max(0, track.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(hero).top) || 0)) : 0;
+    const pinEnd = pinning ? pinStart + track.offsetHeight - hero.offsetHeight
+      : Math.max(1, hero.getBoundingClientRect().bottom + scrollY - RS.headH);
+    return { pinning, pinStart, pinEnd };
+  })()`;
+  const waitPanels = "for (let i = 0; i < 160 && !(document.querySelector('.bag-stage') || {}).dataset?.panels; i++) await new Promise((r) => setTimeout(r, 10));";
+  // a panel's on-screen box: its clip outline, sampled and mapped through the panel's own transform
+  const panelBoxes = `[...document.querySelectorAll('svg.bag-panels g.panel')].map((g) => {
+      const clip = document.querySelector(g.getAttribute('clip-path').replace(/^url\\(["']?|["']?\\)$/g, '')).querySelector('path');
+      const m = g.getScreenCTM(), len = clip.getTotalLength(), box = { left: 1e9, top: 1e9, right: -1e9, bottom: -1e9 };
+      for (let i = 0; i <= 80; i++) {
+        const p = clip.getPointAtLength(len * i / 80), x = m.a * p.x + m.c * p.y + m.e, y = m.b * p.x + m.d * p.y + m.f;
+        box.left = Math.min(box.left, x); box.right = Math.max(box.right, x); box.top = Math.min(box.top, y); box.bottom = Math.max(box.bottom, y);
+      }
+      return box;
+    })`;
+  const stitchesDone = `[...document.querySelectorAll('svg.bag-panels path.seam-stitch')].every((p) => {
+      const el = p.hasAttribute('mask') ? p : p.parentNode;
+      const reveal = document.querySelector(el.getAttribute('mask').replace(/^url\\(["']?|["']?\\)$/g, '')).querySelector('path');
+      return parseFloat(getComputedStyle(reveal).strokeDashoffset) <= 0.5;
+    })`;
   for (const [w, h] of [[3840, 2160], [2560, 1440], [1920, 1080], [1440, 900], [1024, 600], [375, 667], [844, 390], [667, 375]]) {
     await viewport(w, h);
     await send("Page.navigate", { url: BASE + "/work/mycela.html" });
-    // watch the entrance from the first frames: strands must show while the photo is still hidden
-    const during = await evaluate(`(async () => {
-      let sawStrands = false, aligned = null, strands = 0, strandW = 0;
-      for (let i = 0; i < 160 && !sawStrands; i++) {
-        await new Promise((r) => setTimeout(r, 10));
-        const c = document.querySelector('.gill-strands'), img = document.querySelector('.bag-cutout');
-        if (c && img && parseFloat(getComputedStyle(img).opacity) < 0.1) {
-          sawStrands = true;
-          const a = c.getBoundingClientRect(), b = img.getBoundingClientRect();
-          // padded the same on both sides for the sag, and upward for the drop; the bottoms line up
-          aligned = a.left <= b.left + 1 && a.right >= b.right - 1
-            && Math.abs((b.left - a.left) - (a.right - b.right)) <= 1 && Math.abs(a.bottom - b.bottom) <= 1;
-          strands = +c.dataset.strands; strandW = b.width / strands;
-        }
-      }
-      return { sawStrands, aligned, strands, strandW };
+    const s = await evaluate(`(async () => {
+      ${waitPanels}
+      const g = ${pinGeom}, stage = document.querySelector('.bag-stage'), img = document.querySelector('.bag-cutout');
+      const svg = document.querySelector('svg.bag-panels'), seams = Object.keys(RS.mycelaPanels.seams).length;
+      scrollTo(0, g.pinStart); ${twoFrames}
+      const panels = [...document.querySelectorAll('svg.bag-panels g.panel')];
+      const moved = panels.filter((p) => {
+        const t = p.transform.baseVal.consolidate(); if (!t) return false;
+        const m = t.matrix; return Math.abs(m.a - 1) + Math.abs(m.b) + Math.abs(m.c) + Math.abs(m.d - 1) + Math.abs(m.e) + Math.abs(m.f) > 0.01;
+      }).length;
+      const a = svg.getBoundingClientRect(), b = img.getBoundingClientRect();
+      const aligned = ['left', 'top', 'right', 'bottom'].every((k) => Math.abs(a[k] - b[k]) <= 1);
+      // apart, the leather must fit the screen: under the header, above the foot, inside the edges, clear of the title
+      const titleRight = innerWidth >= 900 ? document.querySelector('.project-title').getBoundingClientRect().right : 0;
+      const tol = 6, de = document.documentElement;
+      // (short screens don't hold, and the bag starts below the title there, so only the sides are checked)
+      const misfit = ${panelBoxes}.map((r, i) => ((g.pinning && (r.top < RS.headH - tol || r.bottom > innerHeight + tol)) || r.left < Math.max(0, titleRight) - tol || r.right > de.clientWidth + tol)
+        ? panels[i].dataset.panel + JSON.stringify([r.left, r.top, r.right, r.bottom].map(Math.round)) : '').filter(Boolean);
+      const startState = stage.dataset.panels, startOverflow = de.scrollWidth - de.clientWidth;
+      scrollTo(0, (g.pinStart + g.pinEnd) / 2); ${twoFrames}
+      const mid = svg.getBoundingClientRect(), midState = stage.dataset.panels;
+      const midOnScreen = !g.pinning || (mid.top >= RS.headH - 1 && mid.bottom <= innerHeight + 1);
+      scrollTo(0, g.pinEnd + 2); ${twoFrames}
+      const end = {
+        state: stage.dataset.panels, opacity: parseFloat(getComputedStyle(img).opacity),
+        hidden: panels.every((p) => getComputedStyle(p).visibility === 'hidden'),
+        stitches: document.querySelectorAll('svg.bag-panels path.seam-stitch').length, seams, sewn: ${stitchesDone},
+        overflowX: de.scrollWidth - de.clientWidth,
+      };
+      scrollTo(0, g.pinStart); ${twoFrames}
+      const again = stage.dataset.panels;
+      return { g, n: panels.length, moved, aligned, misfit, startState, startOverflow, midState, midOnScreen, end, again };
     })()`);
-    check(`mycela gill strands show before the photo at ${w}x${h}`, during.sawStrands, JSON.stringify(during));
-    check(`mycela gill strands canvas lines up with the bag at ${w}x${h}`, during.aligned === true, JSON.stringify(during));
-    check(`mycela strands are thread-thin but at least 2px at ${w}x${h}`,
-      during.strands >= 40 && during.strands <= 200 && during.strandW >= 2, JSON.stringify(during));
-    await sleep(2800);
+    check(`mycela bag starts apart at ${w}x${h}`, s.startState === "apart" && s.n === 7 && s.moved >= 6, JSON.stringify({ st: s.startState, n: s.n, moved: s.moved }));
+    check(`mycela panels svg lines up with the bag at ${w}x${h}`, s.aligned === true);
+    check(`mycela spread panels fit on screen at ${w}x${h}`, s.misfit.length === 0 && s.startOverflow <= 0, JSON.stringify({ misfit: s.misfit, overflowX: s.startOverflow }));
+    check(`mycela pinned bag fully on screen at ${w}x${h}`, s.midOnScreen, JSON.stringify(s.g));
+    check(`mycela bag is stitching midway at ${w}x${h}`, s.midState === "stitching", s.midState);
+    check(`mycela bag is whole and stitched at the end at ${w}x${h}`,
+      s.end.state === "done" && s.end.opacity >= 0.99 && s.end.hidden && s.end.stitches === s.end.seams && s.end.sewn && s.end.overflowX <= 0, JSON.stringify(s.end));
+    check(`mycela bag comes apart again on the way up at ${w}x${h}`, s.again === "apart", s.again);
     const r = await evaluate(`(async () => {
       scrollTo(0, 0); ${twoFrames}
-      const stage = document.querySelector('.bag-stage'), img = document.querySelector('.bag-cutout');
+      const img = document.querySelector('.bag-cutout');
       const b0 = img.getBoundingClientRect(), de = document.documentElement;
       const room = innerHeight - RS.headH;
       // desktop: the whole bag sits on the first screen; phones (bag under the title): it fits the screen's width and height
@@ -206,13 +252,8 @@ async function main() {
       const title = document.querySelector('.project-title').getBoundingClientRect();
       const clearOfTitle = innerWidth < 900 || b0.left >= title.right;
       const copyOnScreen = innerWidth < 900 || document.querySelector('.hero-copy .note').getBoundingClientRect().bottom <= innerHeight;
-      return {
-        state: stage.dataset.gills, opacity: parseFloat(getComputedStyle(img).opacity),
-        leftover: !!document.querySelector('.gill-strands'), whole, big, tagTop, clearOfTitle, copyOnScreen,
-        overflowX: de.scrollWidth - de.clientWidth,
-      };
+      return { whole, big, tagTop, clearOfTitle, copyOnScreen, overflowX: de.scrollWidth - de.clientWidth };
     })()`);
-    check(`mycela gill strands finish on the full-strength photo at ${w}x${h}`, r.state === "done" && r.opacity >= 0.99 && !r.leftover, JSON.stringify(r));
     check(`mycela whole bag is on screen at ${w}x${h}`, r.whole);
     check(`mycela bag is as big as the screen allows at ${w}x${h}`, r.big);
     check(`mycela title starts at the top of the hero at ${w}x${h}`, r.tagTop);
@@ -220,67 +261,61 @@ async function main() {
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
-  // the gill strands must also run when the page is opened straight from disk (file://), where pixels can't be read back
+
+  // the panels must also work when the page is opened straight from disk (file://), where pixels can't be read back
   await viewport(1440, 900);
   const fileUrl = "file:///" + require("path").resolve(__dirname, "..", "work", "mycela.html").replace(/\\/g, "/");
   await send("Page.navigate", { url: fileUrl });
   const fromDisk = await evaluate(`(async () => {
-    let saw = false;
-    for (let i = 0; i < 160 && !saw; i++) {
-      await new Promise((r) => setTimeout(r, 10));
-      saw = !!document.querySelector('.gill-strands');
-    }
-    await new Promise((r) => setTimeout(r, 2600));
-    return { saw, state: (document.querySelector('.bag-stage') || {}).dataset?.gills || '' };
+    ${waitPanels}
+    const stage = document.querySelector('.bag-stage'), first = stage.dataset.panels || '';
+    const g = ${pinGeom};
+    scrollTo(0, g.pinEnd + 2); ${twoFrames}
+    return { first, last: stage.dataset.panels || '' };
   })()`);
-  check("mycela gill strands run when opened from disk", fromDisk.saw && fromDisk.state === "done", JSON.stringify(fromDisk));
+  check("mycela panels come apart and stitch when opened from disk", fromDisk.first === "apart" && fromDisk.last === "done", JSON.stringify(fromDisk));
 
-  await viewport(1440, 900);
+  // reduced motion: no hold, the whole bag, its seams already stitched
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
   await go("/work/mycela.html", 800);
-  const calm = await evaluate(`({ state: document.querySelector('.bag-stage').dataset.gills || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity), c: !!document.querySelector('.gill-strands') })`);
-  check("mycela bag shows at once with reduced motion", calm.o >= 0.99 && !calm.c && calm.state !== "done", JSON.stringify(calm));
+  const calm = await evaluate(`({
+    state: document.querySelector('.bag-stage').dataset.panels || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity),
+    noPin: document.querySelector('.hero-track').offsetHeight <= document.querySelector('.project-hero').offsetHeight + 1,
+    stitches: document.querySelectorAll('svg.bag-panels path.seam-stitch').length, seams: Object.keys(RS.mycelaPanels.seams).length,
+  })`);
+  check("mycela bag shows whole and stitched, without holding, with reduced motion",
+    calm.state === "skipped" && calm.o >= 0.99 && calm.noPin && calm.stitches === calm.seams, JSON.stringify(calm));
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
 
-  // the gill strands' own drawing, watched call by call: each strand's pieces must tile exactly (an overlap shows as a
-  // darker line while the strand fades in), and a drawing error mid-run must still end on the photo
+  // the traced data: every internal seam is shared by exactly two panels, walked once each way
+  const shape = await evaluate(`(() => {
+    const d = RS.mycelaPanels, uses = {};
+    for (const p of d.panels) for (const item of p.outline) if (typeof item === 'string') {
+      const id = item.replace(/^-/, ''); (uses[id] = uses[id] || []).push(item[0] === '-' ? 'rev' : 'fwd');
+    }
+    const bad = Object.keys(d.seams).filter((id) => !uses[id] || uses[id].length !== 2 || uses[id].sort().join() !== 'fwd,rev');
+    const unknown = Object.keys(uses).filter((id) => !(id in d.seams));
+    const orders = [...new Set(d.panels.map((p) => p.order))].sort((a, b) => a - b).join();
+    return { panels: d.panels.length, bad, unknown, orders };
+  })()`);
+  check("mycela panel data: every seam joins exactly two panels",
+    shape.panels === 7 && !shape.bad.length && !shape.unknown.length && shape.orders === "0,1,2,3,4,5,6", JSON.stringify(shape));
+
+  // if building the panels fails, the page falls back to the plain photo and doesn't hold
   const probe = await send("Page.addScriptToEvaluateOnNewDocument", { source: `(() => {
-    const P = CanvasRenderingContext2D.prototype, draw = P.drawImage, clear = P.clearRect;
-    const g = window.__gill = { frames: [], cur: null, n: 0, throwAfter: location.search.includes('gill-throw') ? 500 : 0 };
-    P.clearRect = function () {
-      if (this.canvas.className === 'gill-strands') { if (g.cur) g.frames.push(g.cur); g.cur = []; }
-      return clear.apply(this, arguments);
-    };
-    P.drawImage = function (img, sx, sy, sw, sh, dx, dy, dw, dh) {
-      if (this.canvas.className === 'gill-strands' && arguments.length === 9) {
-        if (g.throwAfter && ++g.n > g.throwAfter) throw new Error('probe: drawing failed');
-        if (g.cur && g.frames.length < 12) g.cur.push([sx, sy, sh, dy, dh, img.height]);
-      }
-      return draw.apply(this, arguments);
+    if (!location.search.includes('panels-throw')) return;
+    const set = Element.prototype.setAttribute;
+    Element.prototype.setAttribute = function (name) {
+      if (name === 'clip-path') throw new Error('probe: clipping failed');
+      return set.apply(this, arguments);
     };
   })()` });
-  await send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1.5, mobile: false });
-  await go("/work/mycela.html", 2600);
-  const tiles = await evaluate(`(() => {
-    const frame = window.__gill.frames[10] || [], bad = [];
-    const byStrand = {};
-    for (const c of frame) (byStrand[c[0]] = byStrand[c[0]] || []).push(c);
-    for (const k in byStrand) {
-      const rows = byStrand[k].sort((a, b) => a[1] - b[1]);
-      for (let i = 0; i < rows.length; i++) {
-        const [, sy, sh, dy, dh, H] = rows[i];
-        if (sy + sh > H + 1e-9) bad.push('src past sheet ' + k);
-        if (i && Math.abs(rows[i - 1][1] + rows[i - 1][2] - sy) > 1e-9) bad.push('src rows ' + k + ':' + i);
-        if (i && Math.abs(rows[i - 1][3] + rows[i - 1][4] - dy) > 1e-9) bad.push('dest rows ' + k + ':' + i);
-      }
-    }
-    return { calls: frame.length, bad: bad.slice(0, 4), nBad: bad.length };
-  })()`);
-  check("mycela strand pieces tile exactly, no overlapping rows, at 1.5x", tiles.calls > 0 && tiles.nBad === 0, JSON.stringify(tiles));
-  await viewport(1440, 900);
-  await go("/work/mycela.html?gill-throw", 2600);
-  const broke = await evaluate(`({ state: document.querySelector('.bag-stage').dataset.gills || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity), c: !!document.querySelector('.gill-strands') })`);
-  check("mycela shows the photo when drawing a strand fails", broke.state === "skipped" && broke.o >= 0.99 && !broke.c, JSON.stringify(broke));
+  await go("/work/mycela.html?panels-throw", 1500);
+  const broke = await evaluate(`({
+    state: document.querySelector('.bag-stage').dataset.panels || '', o: parseFloat(getComputedStyle(document.querySelector('.bag-cutout')).opacity),
+    svg: !!document.querySelector('svg.bag-panels'), pin: document.querySelector('.hero-track').classList.contains('js-pin'),
+  })`);
+  check("mycela shows the photo when building the panels fails", broke.state === "skipped" && broke.o >= 0.99 && !broke.svg && !broke.pin, JSON.stringify(broke));
   await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: probe.identifier });
 
   // 5. Avanti fan labels are not covered by the neighbouring card

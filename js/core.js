@@ -71,7 +71,9 @@
   var SVGNS = "http://www.w3.org/2000/svg";
   var maskId = 0;
 
-  /* Draw a hand-wobbly dashed saddle stitch through points. Returns the path. */
+  /* Draw a hand-wobbly dashed saddle stitch through points. Returns the path.
+     opts.animate: sew it in over 500ms. opts.manual: start unsewn; path.reveal(t) shows the first t (0..1) of it.
+     opts.dash: the dash pattern (default "7 6"). */
   RS.stitch = function (svg, points, opts) {
     opts = opts || {};
     var color = opts.color || "currentColor";
@@ -100,10 +102,10 @@
     }
     path.setAttribute("fill", "none");
     path.style.stroke = color; /* style, not attribute, so var(--token) works */
-    path.setAttribute("stroke-dasharray", "7 6");
+    path.setAttribute("stroke-dasharray", opts.dash || "7 6");
     path.setAttribute("stroke-linecap", "round");
 
-    if (opts.animate && !RS.reduced && path.getTotalLength) {
+    if ((opts.manual || (opts.animate && !RS.reduced)) && path.getTotalLength) {
       var len = path.getTotalLength();
       var id = "rs-stitch-mask-" + (++maskId);
       var mask = document.createElementNS(SVGNS, "mask");
@@ -119,10 +121,14 @@
       mask.appendChild(reveal);
       svg.appendChild(mask);
       (path.parentNode === svg ? path : path.parentNode).setAttribute("mask", "url(#" + id + ")");
-      reveal.animate(
-        [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
-        { duration: 500, delay: opts.delay || 0, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }
-      );
+      if (opts.manual) {
+        path.reveal = function (t) { reveal.style.strokeDashoffset = String(len * (1 - Math.min(1, Math.max(0, t)))); };
+      } else {
+        reveal.animate(
+          [{ strokeDashoffset: len }, { strokeDashoffset: 0 }],
+          { duration: 500, delay: opts.delay || 0, easing: "cubic-bezier(.2,.8,.2,1)", fill: "forwards" }
+        );
+      }
     }
     return path;
   };
