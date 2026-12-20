@@ -7,10 +7,6 @@ body[data-project] {
 }
 
 /* ---------- top strip: a sliver of the mat ---------- */
-.project-top {
-  position: relative;
-  z-index: 5;
-}
 .project-top .mat-ruler { border-bottom: 1px solid color-mix(in srgb, var(--paper) 25%, transparent); }
 .project-bar {
   display: flex;
@@ -63,7 +59,7 @@ body[data-project] {
   grid-column: 1 / span 3;
   align-self: start;
   position: sticky;
-  top: 1.5rem;
+  top: calc(var(--head-h) + 1.5rem);
   font-size: var(--step-2);
   letter-spacing: -0.03em;
 }

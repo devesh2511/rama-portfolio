@@ -11,9 +11,9 @@
 }
 .fold-inner {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  top: var(--head-h);
+  height: calc(100vh - var(--head-h));
+  height: calc(100svh - var(--head-h));
   max-width: 1400px;
   margin: 0 auto;
   padding: clamp(1.5rem, 4vw, 3rem) var(--gutter);

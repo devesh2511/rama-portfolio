@@ -11,9 +11,9 @@
 }
 .shell-inner {
   position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100svh;
+  top: var(--head-h);
+  height: calc(100vh - var(--head-h));
+  height: calc(100svh - var(--head-h));
   display: grid;
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: clamp(1.2rem, 4vw, 4rem);

@@ -130,9 +130,23 @@
   /*
    * Scroll progress of el through the viewport, 0..1, rAF-throttled.
    * mode "through" (default): 0 when el's top meets the viewport bottom, 1 when its bottom meets the top.
-   * mode "pin": 0 when el's top meets the viewport top, 1 when its bottom meets the viewport bottom
-   *             (for tall stages with a sticky inner).
+   * mode "pin": 0 when el's top meets the bottom of the sticky header, 1 when its bottom meets the
+   *             viewport bottom (for tall stages with a sticky inner pinned under the header).
    */
+  /* Height of the sticky top strip, mirrored into --head-h so pinned stages sit below it. */
+  RS.headH = 0;
+  function syncHead() {
+    var head = document.querySelector(".site-head, .project-top");
+    RS.headH = head ? head.offsetHeight : 0;
+    document.documentElement.style.setProperty("--head-h", RS.headH + "px");
+    return head;
+  }
+  document.addEventListener("DOMContentLoaded", function () {
+    var head = syncHead();
+    if (head && "ResizeObserver" in window) new ResizeObserver(syncHead).observe(head);
+    else window.addEventListener("resize", syncHead);
+  });
+
   RS.scrollProgress = function (el, cb, opts) {
     var mode = (opts && opts.mode) || "through";
     if (RS.reduced) { cb(1); return function () {}; }
@@ -141,10 +155,11 @@
       ticking = false;
       var r = el.getBoundingClientRect();
       var vh = window.innerHeight;
-      // a "pin" stage that is no taller than the screen (short landscape screens) does not pin,
+      var room = vh - RS.headH; // visible height below the sticky header
+      // a "pin" stage that is no taller than that room (short landscape screens) does not pin,
       // so it falls back to progress through the viewport
-      var p = mode === "pin" && r.height - vh > 40
-        ? -r.top / (r.height - vh)
+      var p = mode === "pin" && r.height - room > 40
+        ? (RS.headH - r.top) / (r.height - room)
         : (vh - r.top) / (vh + r.height);
       cb(Math.min(1, Math.max(0, p)));
     }
