@@ -175,7 +175,7 @@ a[data-lightbox] { display: block; cursor: zoom-in; }
   border-top: 1px dashed color-mix(in srgb, var(--ink) 25%, transparent);
 }
 .project-nav a { text-decoration: none; display: grid; gap: .3rem; }
-.project-nav .back { font-family: var(--font-mono); font-size: var(--step--1); }
+.project-nav .back { font-family: var(--font-mono); font-size: var(--step--1); padding-block: .5rem; }
 .project-nav .back:hover { color: var(--accent-ink); }
 .project-nav .next { justify-items: end; text-align: right; }
 .project-nav .next .tag { color: var(--ink-soft); }

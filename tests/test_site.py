@@ -389,5 +389,29 @@ class TestProjects(unittest.TestCase):
         self.assertEqual([("kura-fold-%d-" % k) in frames[k - 1].attrs.get("src", "") for k in (1, 2, 3)], [True] * 3)
 
 
+class TestSite(unittest.TestCase):
+    def test_all_pages_exist(self):
+        for p in PAGES:
+            self.assertTrue(os.path.exists(os.path.join(ROOT, p)), p)
+
+    def test_view_transitions(self):
+        css = read("css/base.css")
+        self.assertRegex(css, r"@view-transition\s*\{\s*navigation:\s*auto;?\s*\}")
+        index_names = set(re.findall(r"view-transition-name:\s*(vt-[\w-]+)", read("index.html")))
+        self.assertEqual(index_names, {f"vt-{s}" for s in SLUGS})
+        for name in index_names:
+            pages = [p for p in PAGES[1:] if re.search(r"view-transition-name:\s*%s\b" % re.escape(name), read(p))]
+            self.assertEqual(len(pages), 1, name)
+
+    def test_next_chain(self):
+        seen, page = [], "work/mycela.html"
+        for _ in range(len(SLUGS)):
+            seen.append(page)
+            nxt = parse(page).find_all(has_class("next"))[0].attrs["href"]
+            page = "work/" + nxt
+        self.assertEqual(page, "work/mycela.html")
+        self.assertEqual(sorted(seen), sorted(PAGES[1:]))
+
+
 if __name__ == "__main__":
     unittest.main()

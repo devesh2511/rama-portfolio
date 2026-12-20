@@ -264,6 +264,14 @@ a.sticker:hover, a.sticker:focus-visible, .sticker.is-lifted {
 }
 .page-enter { animation: rs-settle 300ms var(--ease-out) both; }
 
+/* ---------- page transitions: the bench object grows into the project hero ---------- */
+@view-transition { navigation: auto; }
+::view-transition-group(*) { animation-duration: 450ms; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 250ms; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none; }
+}
+
 /* ---------- reduced motion: everything lands at its end state ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
