@@ -177,7 +177,11 @@ async function main() {
       const start = ${bagOpacity};
       const b0 = img.getBoundingClientRect(), de = document.documentElement;
       const room = innerHeight - RS.headH;
-      const big = b0.height >= room * 1.75 || b0.left <= innerWidth * 0.12; // capped only where 65% of it fills the width
+      // desktop: the whole bag stands in the first screen, handle under the header, bottom near the screen's foot
+      const fills = innerWidth < 900
+        ? b0.height <= room + 1
+        : b0.top >= RS.headH - 1 && b0.top <= RS.headH + 24 && b0.bottom <= innerHeight + 1 && b0.bottom >= innerHeight - 40;
+      const tagTop = innerWidth < 900 || document.querySelector('.hero-copy .tag').getBoundingClientRect().top <= RS.headH + innerHeight * 0.15;
       const leftOnScreen = b0.left >= 0;
       const copyOnScreen = innerWidth < 900 || document.querySelector('.hero-copy .note').getBoundingClientRect().bottom <= innerHeight;
       const handleOnScreen = innerWidth < 900 || (b0.top >= RS.headH && b0.top < innerHeight * 0.4);
@@ -194,16 +198,17 @@ async function main() {
         }
       }
       scrollTo(0, 0); ${twoFrames}
-      return { start, full, seen: Math.round(seen * 100) / 100, back: ${bagOpacity}, big, leftOnScreen, handleOnScreen, copyOnScreen, shown, overflowX };
+      return { start, full, seen: Math.round(seen * 100) / 100, back: ${bagOpacity}, fills, tagTop, leftOnScreen, handleOnScreen, copyOnScreen, shown, overflowX };
     })()`);
     check(`mycela bag starts at 50% at ${w}x${h}`, Math.abs(r.start - 0.5) <= 0.03, "start=" + r.start);
     check(`mycela bag reaches 100% while filling >=60% of the screen at ${w}x${h}`, r.full !== null && r.seen >= 0.6, JSON.stringify(r));
     check(`mycela bag fades back at ${w}x${h}`, Math.abs(r.back - 0.5) <= 0.03, "back=" + r.back);
-    check(`mycela bag is oversized (>=1.75x the screen, or as wide as the screen allows) at ${w}x${h}`, r.big);
+    check(`mycela bag fills the first screen top to bottom at ${w}x${h}`, r.fills, JSON.stringify(r));
+    check(`mycela title starts at the top of the hero at ${w}x${h}`, r.tagTop);
     check(`mycela bag left edge stays on screen at ${w}x${h}`, r.leftOnScreen);
     check(`mycela bag handle shows on the first screen at ${w}x${h}`, r.handleOnScreen);
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
-    check(`mycela bag shows 65% of its width at ${w}x${h}`, Math.abs(r.shown - 0.65) <= 0.01, "shown=" + r.shown);
+    check(`mycela bag shows 80% of its width at ${w}x${h}`, Math.abs(r.shown - 0.8) <= 0.01, "shown=" + r.shown);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
   await viewport(1440, 900);
