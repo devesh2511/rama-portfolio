@@ -178,7 +178,9 @@ async function main() {
       : Math.max(1, hero.getBoundingClientRect().bottom + scrollY - RS.headH);
     return { pinning, pinStart, pinEnd };
   })()`;
-  const waitPanels = "for (let i = 0; i < 160 && !(document.querySelector('.bag-stage') || {}).dataset?.panels; i++) await new Promise((r) => setTimeout(r, 10));";
+  // wait for the panels, then for web fonts and a couple of frames, so the header and hero have their final heights
+  const waitPanels = "for (let i = 0; i < 160 && !(document.querySelector('.bag-stage') || {}).dataset?.panels; i++) await new Promise((r) => setTimeout(r, 10));"
+    + " await document.fonts.ready; await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));";
   // a panel's on-screen box: its clip outline, sampled and mapped through the panel's own transform
   const panelBoxes = `[...document.querySelectorAll('svg.bag-panels g.panel')].map((g) => {
       const clip = document.querySelector(g.getAttribute('clip-path').replace(/^url\\(["']?|["']?\\)$/g, '')).querySelector('path');
@@ -201,6 +203,8 @@ async function main() {
       ${waitPanels}
       const g = ${pinGeom}, stage = document.querySelector('.bag-stage'), img = document.querySelector('.bag-cutout');
       const svg = document.querySelector('svg.bag-panels'), seams = Object.keys(RS.mycelaPanels.seams).length;
+      // the page's top: the bag lies apart (the header changes height once scrolled, so the hold's exact start moves)
+      const startState = stage.dataset.panels;
       scrollTo(0, g.pinStart); ${twoFrames}
       const panels = [...document.querySelectorAll('svg.bag-panels g.panel')];
       const moved = panels.filter((p) => {
@@ -215,7 +219,7 @@ async function main() {
       // (short screens don't hold, and the bag starts below the title there, so only the sides are checked)
       const misfit = ${panelBoxes}.map((r, i) => ((g.pinning && (r.top < RS.headH - tol || r.bottom > innerHeight + tol)) || r.left < Math.max(0, titleRight) - tol || r.right > de.clientWidth + tol)
         ? panels[i].dataset.panel + JSON.stringify([r.left, r.top, r.right, r.bottom].map(Math.round)) : '').filter(Boolean);
-      const startState = stage.dataset.panels, startOverflow = de.scrollWidth - de.clientWidth;
+      const startOverflow = de.scrollWidth - de.clientWidth;
       scrollTo(0, (g.pinStart + g.pinEnd) / 2); ${twoFrames}
       const mid = svg.getBoundingClientRect(), midState = stage.dataset.panels;
       const midOnScreen = !g.pinning || (mid.top >= RS.headH - 1 && mid.bottom <= innerHeight + 1);
@@ -226,9 +230,9 @@ async function main() {
         stitches: document.querySelectorAll('svg.bag-panels path.seam-stitch').length, seams, sewn: ${stitchesDone},
         overflowX: de.scrollWidth - de.clientWidth,
       };
-      scrollTo(0, g.pinStart); ${twoFrames}
-      const again = stage.dataset.panels;
-      return { g, n: panels.length, moved, aligned, misfit, startState, startOverflow, midState, midOnScreen, end, again };
+      scrollTo(0, 0); ${twoFrames}
+      const again = stage.dataset.panels, againAt = { P: RS.mycelaProgress, y: scrollY };
+      return { g, n: panels.length, moved, aligned, misfit, startState, startOverflow, midState, midOnScreen, end, again, againAt };
     })()`);
     check(`mycela bag starts apart at ${w}x${h}`, s.startState === "apart" && s.n === 7 && s.moved >= 6, JSON.stringify({ st: s.startState, n: s.n, moved: s.moved }));
     check(`mycela panels svg lines up with the bag at ${w}x${h}`, s.aligned === true);
@@ -237,7 +241,7 @@ async function main() {
     check(`mycela bag is stitching midway at ${w}x${h}`, s.midState === "stitching", s.midState);
     check(`mycela bag is whole and stitched at the end at ${w}x${h}`,
       s.end.state === "done" && s.end.opacity >= 0.99 && s.end.hidden && s.end.stitches === s.end.seams && s.end.sewn && s.end.overflowX <= 0, JSON.stringify(s.end));
-    check(`mycela bag comes apart again on the way up at ${w}x${h}`, s.again === "apart", s.again);
+    check(`mycela bag comes apart again on the way up at ${w}x${h}`, s.again === "apart", JSON.stringify([s.again, s.againAt]));
     const r = await evaluate(`(async () => {
       scrollTo(0, 0); ${twoFrames}
       const img = document.querySelector('.bag-cutout');
@@ -261,6 +265,23 @@ async function main() {
     check(`mycela title and note show on the first screen at ${w}x${h}`, r.copyOnScreen);
     check(`mycela page does not scroll sideways at ${w}x${h}`, r.overflowX <= 0, "overflowX=" + r.overflowX);
   }
+
+  // the header can change height after load (web fonts); the hold must follow it, not the height measured at load
+  await viewport(1440, 900);
+  await go("/work/mycela.html", 1200);
+  const late = await evaluate(`(async () => {
+    ${waitPanels}
+    document.querySelector('.project-top').style.minHeight = (RS.headH + 40) + 'px';
+    await new Promise((r) => setTimeout(r, 100)); ${twoFrames}
+    window.dispatchEvent(new Event('scroll')); ${twoFrames}
+    const g = ${pinGeom}, stage = document.querySelector('.bag-stage'), svg = document.querySelector('svg.bag-panels');
+    scrollTo(0, g.pinStart); ${twoFrames}
+    const first = stage.dataset.panels;
+    scrollTo(0, (g.pinStart + g.pinEnd) / 2); ${twoFrames}
+    const b = svg.getBoundingClientRect();
+    return { first, headH: RS.headH, top: b.top, under: b.top >= RS.headH - 1 };
+  })()`);
+  check("mycela hold follows a header that changes height after load", late.first === "apart" && late.under, JSON.stringify(late));
 
   // the panels must also work when the page is opened straight from disk (file://), where pixels can't be read back
   await viewport(1440, 900);

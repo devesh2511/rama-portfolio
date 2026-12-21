@@ -113,12 +113,15 @@
       return;
     }
 
-    var spread = SPREAD;
+    var spread = SPREAD, heroTop = "";
+    /* where the hero sticks: under the header, or higher when the hero is taller than the screen (phones), so it
+       holds once the whole bag is in view. Measured on every update: web fonts and the header settle after load. */
     function layout() {
       spread = SPREAD * (img.offsetWidth < SMALL_BAG ? 0.6 : 1);
       var pin = !shortScreen.matches;
       track.classList.toggle("js-pin", pin);
-      if (pin) track.style.setProperty("--hero-top", Math.min(RS.headH, window.innerHeight - hero.offsetHeight) + "px");
+      var top = pin ? Math.min(RS.headH, window.innerHeight - hero.offsetHeight) + "px" : "";
+      if (top !== heroTop) { heroTop = top; track.style.setProperty("--hero-top", top); }
     }
 
     function progress() {
@@ -148,7 +151,7 @@
     }
 
     var ticking = false;
-    function update() { ticking = false; apply(progress()); }
+    function update() { ticking = false; layout(); apply(progress()); }
     function request() { if (!ticking) { ticking = true; requestAnimationFrame(update); } }
     try {
       layout();
@@ -158,6 +161,7 @@
       return;
     }
     window.addEventListener("scroll", request, { passive: true });
-    window.addEventListener("resize", function () { layout(); request(); });
+    window.addEventListener("resize", request);
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(request);
   });
 })();
