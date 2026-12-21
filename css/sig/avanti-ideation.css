@@ -1,0 +1,115 @@
+/* ---------- Avanti ideation: each route's sketch pages beside its flat dieline ----------
+   Same idea as Mycela's pairings. Three rows, one per route. Left: the sketch pages, loose and tilted;
+   these are tall pages, so the second sits beside the first and overlaps it instead of below it.
+   Right: the route's dieline (bottom box, top box and base wrappers), square to the page, as a proof with crop marks.
+   Below 700px everything stacks: tag, pages, dieline. */
+.sheet-section .section-label { position: static; }
+
+.pairings {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: clamp(3.5rem, 8vw, 7rem);
+}
+.pairing {
+  --lap: 16%;  /* how far the second page slides over the first */
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  row-gap: 1rem;
+  scroll-margin-top: 2rem;
+}
+
+.pairing .sheets-tag {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+  display: flex;
+  gap: .8rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  line-height: 1;
+}
+.pairing-sketches { grid-column: 1; grid-row: 2; display: flex; align-items: flex-start; }
+.pairing-photo { grid-column: 2; grid-row: 2; align-self: center; display: block; }
+
+.sheet {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: 58%;
+  background: #FBF7EC;   /* a lighter leaf than the page it lies on */
+  padding: clamp(.4rem, 1vw, .8rem);
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .1), 0 12px 26px rgba(40, 30, 10, .14);
+  rotate: var(--r, 0deg);
+  transition: rotate 240ms var(--ease-out), scale 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+.sheet img { display: block; width: 100%; height: auto; }
+.sheet + .sheet { margin-left: calc(var(--lap) * -1); margin-top: 14%; z-index: 2; }
+.sheet:only-child { width: 60%; margin-inline: auto; }
+
+/* picking a page up: it comes to the top and squares up */
+.sheet:hover,
+.sheet:focus-visible {
+  z-index: 3;
+  rotate: 0deg;
+  scale: 1.015;
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .1), 0 22px 40px rgba(40, 30, 10, .2);
+}
+
+/* the dieline: a press proof, trimmed, with crop marks at its four corners in registration black.
+   The marks sit in the gap outside the sheet; the gap shrinks on small screens so they stay inside the gutter. */
+.dieline {
+  --gap: clamp(.6rem, 1.4vw, 1.1rem);   /* distance from the sheet edge to the marks' far ends */
+  --mark: clamp(.4rem, .9vw, .7rem);    /* length of each mark */
+  position: relative;
+  background: #fff;
+  padding: clamp(.5rem, 1.2vw, 1rem);
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .12), 0 16px 34px rgba(40, 30, 10, .18);
+}
+.dieline::before {
+  content: "";
+  position: absolute;
+  inset: calc(var(--gap) * -1);
+  pointer-events: none;
+  --m: linear-gradient(#1C1A16, #1C1A16);
+  background:
+    var(--m) left 0 top var(--gap) / var(--mark) 1px, var(--m) left var(--gap) top 0 / 1px var(--mark),
+    var(--m) right 0 top var(--gap) / var(--mark) 1px, var(--m) right var(--gap) top 0 / 1px var(--mark),
+    var(--m) left 0 bottom var(--gap) / var(--mark) 1px, var(--m) left var(--gap) bottom 0 / 1px var(--mark),
+    var(--m) right 0 bottom var(--gap) / var(--mark) 1px, var(--m) right var(--gap) bottom 0 / 1px var(--mark);
+  background-repeat: no-repeat;
+}
+.dieline img { display: block; width: 100%; height: auto; }
+
+@media (max-width: 699.98px) {
+  .pairing { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: .9rem; }
+  .pairing .sheets-tag, .pairing-sketches, .pairing-photo { grid-column: 1; grid-row: auto; }
+  .sheet { width: 54%; }
+  .sheet:only-child { width: 60%; }
+  .pairing-photo { margin-top: 1rem; }
+}
+
+/* entrance, once per row: the pages are dealt onto the bench, then the dieline opens flat from its centre,
+   the way the box would unfold. Only opacity and scale move, so if a transition never runs the dieline is still there. */
+.pairing[data-reveal] .sheet {
+  transition: opacity 240ms var(--ease-out) var(--deal, 0ms), transform 560ms var(--ease-thud) var(--deal, 0ms),
+    rotate 240ms var(--ease-out), scale 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+.pairing[data-reveal] .sheet + .sheet { --deal: 90ms; }
+.pairing[data-reveal]:not(.is-in) .sheet { opacity: 0; transform: translateY(-1.75rem) rotate(calc(var(--r, 0deg) * 4)); }
+.pairing[data-reveal] .dieline {
+  transform-origin: 50% 50%;
+  transition: scale 600ms var(--ease-thud) 260ms, opacity 160ms linear 260ms;
+}
+.pairing[data-reveal]:not(.is-in) .dieline { scale: .06 1; opacity: 0; }
+.pairing[data-reveal] .sheets-tag { transition: opacity 300ms var(--ease-out) 200ms; }
+.pairing[data-reveal]:not(.is-in) .sheets-tag { opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pairing[data-reveal] .sheet, .pairing[data-reveal] .dieline, .pairing[data-reveal] .sheets-tag { transition: none; }
+  .pairing[data-reveal]:not(.is-in) .sheet,
+  .pairing[data-reveal]:not(.is-in) .dieline,
+  .pairing[data-reveal]:not(.is-in) .sheets-tag { opacity: 1; transform: none; scale: none; }
+}

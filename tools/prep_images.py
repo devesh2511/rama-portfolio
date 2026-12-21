@@ -65,6 +65,7 @@ MAPPING = {
     "avanti-sketch-truck-1": "truck1.png",
     "avanti-sketch-truck-2": "truck2.png",
     "avanti-sketch-cards": "crds1.png",
+    "avanti-sketch-cards-2": "portfolio (38).png",  # court-card faces, top cover net and inside box
     "avanti-sketch-box-1": "box1.png",
     "avanti-sketch-box-2": "box2.png",
     "avanti-final-box": "portfolio (11).png",
@@ -107,6 +108,10 @@ for i, n in enumerate(range(17, 28), start=1):
 PDF_MAPPING = {
     "mycela-process-glue": (8, "X4.jpg"),
     "orika-process-fitting": (14, "X7.jpg"),
+    # Avanti ideation: each route's flat dieline sheet (bottom box, top box and base wrappers)
+    "avanti-dieline-truck": (17, "X10.png"),
+    "avanti-dieline-cards": (18, "X10.png"),
+    "avanti-dieline-box": (19, "X4.png"),
     "ignis-final-earring-worn": (22, "X4.png"),
     "ignis-final-ring": (22, "X13.png"),
     "ignis-final-bracelet": (23, "X4.png"),
@@ -295,6 +300,28 @@ def save_sizes(im, name):
             r = r.resize((round(r.width * 0.85), round(r.height * 0.85)), Image.LANCZOS)
 
 
+# Company details on each Avanti dieline's base wrapper (address, MRP box, customer care contact) are not
+# for the portfolio: these boxes, in the PDF image's own pixels, are pixelated and softened away.
+DIELINE_REDACT = {
+    "avanti-dieline-truck": (1623, 296, 1917, 529),
+    "avanti-dieline-cards": (1168, 210, 1386, 384),
+    "avanti-dieline-box": (1561, 285, 1845, 510),
+}
+
+
+def redact(im, box, cell=14, feather=8):
+    """Pixelate then blur `box` so its text cannot be read or recovered, with feathered edges."""
+    im = im.convert("RGB")
+    w, h = box[2] - box[0], box[3] - box[1]
+    region = im.crop(box)
+    region = region.resize((max(1, w // cell), max(1, h // cell)), Image.BOX).resize((w, h), Image.BICUBIC)
+    region = region.filter(ImageFilter.GaussianBlur(cell / 2))
+    mask = Image.new("L", (w, h), 0)
+    ImageDraw.Draw(mask).rectangle((feather, feather, w - feather - 1, h - feather - 1), fill=255)
+    im.paste(region, box[:2], mask.filter(ImageFilter.GaussianBlur(feather / 2)))
+    return im
+
+
 def pdf_image(reader, page, image_name):
     for im in reader.pages[page - 1].images:
         if im.name == image_name:
@@ -311,7 +338,10 @@ def main(only=None):
 
         reader = pypdf.PdfReader(os.path.join(SRC, "portfolio.pdf"))
         for name in pdf_names:
-            save_sizes(pdf_image(reader, *PDF_MAPPING[name]), name)
+            im = pdf_image(reader, *PDF_MAPPING[name])
+            if name in DIELINE_REDACT:
+                im = redact(im, DIELINE_REDACT[name])
+            save_sizes(im, name)
             print("ok", name, "(pdf)")
     for name, src in MAPPING.items():
         if name in PDF_MAPPING or (only and name not in only):
@@ -335,6 +365,14 @@ def main(only=None):
         src = ImageOps.exif_transpose(Image.open(os.path.join(SRC, "portfolio (9).png")))
         save_sizes(make_bag_cutout(src), "mycela-hero-cutout")
         print("ok mycela-hero-cutout")
+    if not only or "avanti-dieline-face" in only:
+        # Label face of the truck-art "Top Box Wrapper" dieline (PDF p.17), twice the size of assets/avarth/portfolio (37).png.
+        import pypdf
+
+        wrap = pdf_image(pypdf.PdfReader(os.path.join(SRC, "portfolio.pdf")), 17, "X10.png").convert("RGB")
+        face = wrap.crop((999, 298, 1290, 590))
+        save_sizes(face.resize((face.width * 2, face.height * 2), Image.LANCZOS), "avanti-dieline-face")
+        print("ok avanti-dieline-face")
     if only and "kura-sticker" not in only:
         return
     # The shell-like dome sketch on bagpack id2 is the cleanest single motif.

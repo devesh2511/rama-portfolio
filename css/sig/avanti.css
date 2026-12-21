@@ -1,109 +1,263 @@
-/* Avanti: the lid lifts, "take your time" is revealed, and three routes fan out like a hand of cards. */
+/* Avanti: the truck art top box wrapper is printed flat, cut, folded into the box,
+   and the folded box turns to a three-quarter view and stays. The folded box is the default
+   (no JS, reduced motion); the motion rules start it flat and let each step fold it back.
+   Sizes come from the stage width (container units); F is the width of the label face,
+   and the wall, rim and tab sizes are the dieline's own proportions. The box is laid out at its
+   largest (turned) size and scaled down for the flat steps, so the label image stays sharp. */
 
-.unbox {
+.fold-stage {
+  --F: 64.35cqi;          /* 33cqi on screen while flat, x1.95 once turned */
+  --flat: .5128;          /* 1 / 1.95 */
+  --wall: calc(var(--F) * .595);
+  --rim: calc(var(--F) * .205);
+  --tab: calc(var(--F) * .246);
+  --maroon: #801417;
+  --spot: #E5007E;        /* dieline spot colour: solid = cut, dashed = fold */
+  --reg: #1C1A16;         /* registration marks */
   position: relative;
   width: min(100%, 460px);
   aspect-ratio: 1;
   margin-inline: auto;
-  perspective: 1200px;
+  container-type: inline-size;
 }
 
-.box-inside {
+/* ---------- the finished box (also the no-JS and reduced-motion state) ---------- */
+.fold-sheet, .fold-lines { display: none; }
+
+/* ---------- press sheet: crop marks, ink patches, job label ---------- */
+.fold-sheet {
   position: absolute;
   inset: 0;
-  background: #4A0A13;
-  border: 10px solid var(--avanti);
-  outline: 2px solid var(--haldi);
-  outline-offset: -18px;
-  box-shadow: inset 0 18px 40px rgba(0, 0, 0, .55), 0 22px 40px rgba(60, 10, 20, .3);
-  overflow: hidden;
+  background: #FBFAF5;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .06), 0 16px 34px rgba(60, 10, 20, .16);
+  transform-origin: 50% 0;
 }
-.box-words {
+.fold-sheet::before {
+  content: "";
   position: absolute;
-  top: 9%;
-  left: 0;
-  right: 0;
-  text-align: center;
-  font-weight: 800;
-  font-size: clamp(1.9rem, 1rem + 4vw, 3.4rem);
-  line-height: .9;
-  letter-spacing: -0.03em;
-  text-transform: uppercase;
-  color: var(--haldi);
-  max-width: none;
+  inset: 2cqi;
+  --m: linear-gradient(var(--reg), var(--reg));
+  background:
+    var(--m) left 0 top 5cqi / 3.4cqi 1px, var(--m) left 5cqi top 0 / 1px 3.4cqi,
+    var(--m) right 0 top 5cqi / 3.4cqi 1px, var(--m) right 5cqi top 0 / 1px 3.4cqi,
+    var(--m) left 0 bottom 5cqi / 3.4cqi 1px, var(--m) left 5cqi bottom 0 / 1px 3.4cqi,
+    var(--m) right 0 bottom 5cqi / 3.4cqi 1px, var(--m) right 5cqi bottom 0 / 1px 3.4cqi;
+  background-repeat: no-repeat;
 }
+.sheet-label {
+  position: absolute;
+  left: 9.5cqi;
+  bottom: 2.2cqi;
+  font-family: var(--font-mono);
+  font-size: clamp(.5rem, 2.3cqi, .7rem);
+  line-height: 1;
+  color: var(--ink-soft);
+}
+.sheet-bar {
+  position: absolute;
+  right: 9.5cqi;
+  bottom: 2cqi;
+  display: flex;
+}
+.sheet-bar i { width: 2.8cqi; height: 2.8cqi; background: var(--c); }
+.sheet-bar i:nth-child(1) { --c: #801417; }
+.sheet-bar i:nth-child(2) { --c: #111841; }
+.sheet-bar i:nth-child(3) { --c: #E673AA; }
+.sheet-bar i:nth-child(4) { --c: #D7DF23; }
+.sheet-bar i:nth-child(5) { --c: #F07B24; }
+.sheet-bar i:nth-child(6) { --c: #1F6B3A; }
+.sheet-bar i:nth-child(7) { --c: #764399; }
 
-.fan {
+/* ---------- the net, in 3D ---------- */
+.fold-scene {
+  position: absolute;
+  inset: 0;
+  perspective: 198cqi;
+}
+/* the box resting on the page: a soft contact shadow that only fades (a filter on the 3D scene would repaint every frame) */
+.fold-scene::before {
+  content: "";
+  position: absolute;
+  left: 12%;
+  right: 8%;
+  top: 80%;
+  height: 12%;
+  background: radial-gradient(closest-side, rgba(60, 10, 20, .32), rgba(60, 10, 20, .12) 60%, transparent);
+  transition: opacity 500ms linear 250ms;
+}
+.fold-box {
   position: absolute;
   left: 50%;
-  bottom: 6%;
-  width: 34%;
-  aspect-ratio: 3 / 4;
-  transform: translateX(-50%);
+  top: 50%;
+  width: var(--F);
+  height: var(--F);
+  margin: calc(var(--F) / -2) 0 0 calc(var(--F) / -2);
+  transform-style: preserve-3d;
+  transform-origin: 50% 50% calc(var(--wall) * -.5);   /* the folded box's centre, not the face's */
+  /* finished pose: three-quarter view from above right, centred in the stage */
+  --bx: .5cqi; --by: -3cqi; --bs: 1; --brx: -16deg; --bry: -27deg; --brz: 0deg;
+  transform:
+    translate(var(--bx), var(--by)) scale(var(--bs))
+    rotateX(var(--brx)) rotateY(var(--bry)) rotateZ(var(--brz));
+  transition: transform 750ms cubic-bezier(.3, .7, .2, 1);
 }
-.fan-card {
+.fold-face {
   position: absolute;
   inset: 0;
-  display: grid;
-  grid-template-rows: 1fr auto;
-  gap: .2rem;
-  padding: .35rem .35rem .3rem;
-  background: var(--paper);
-  border-radius: 6px;
-  box-shadow: 0 8px 16px rgba(0, 0, 0, .35);
-  transform-origin: 50% 110%;
-  transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg));
-  transition: transform 450ms var(--ease-out) 500ms, opacity 200ms linear 500ms;
+  width: 100%;
+  height: 100%;
+  display: block;
 }
-.fan-card:nth-child(1) { --tx: -72%; --rot: -14deg; }
-.fan-card:nth-child(2) { --tx: 0%; --rot: 0deg; z-index: 2; }
-.fan-card:nth-child(3) { --tx: 72%; --rot: 14deg; }
-/* the middle card covers the inner edge of the side cards, so their labels sit on the outer edge */
-.fan-card:nth-child(1) span { text-align: start; }
-.fan-card:nth-child(3) span { text-align: end; }
-.fan-card img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 3px; background: #fff; min-height: 0; }
-.fan-card span {
+/* one side = one wall + its rim (+ tucking tabs on top and bottom), turned to its edge of the face */
+.fold-side { position: absolute; inset: 0; transform-style: preserve-3d; transform: rotateZ(var(--k)); }
+.fold-side[data-side="top"]    { --k: 0deg;   --shade: 6%;  --d: 0ms; }
+.fold-side[data-side="right"]  { --k: 90deg;  --shade: 22%; --d: 70ms; }
+.fold-side[data-side="bottom"] { --k: 180deg; --shade: 34%; --d: 140ms; }
+.fold-side[data-side="left"]   { --k: 270deg; --shade: 34%; --d: 210ms; }
+
+.fold-wall {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  width: 100%;
+  height: var(--wall);
+  --wf: 90deg;
+  background: color-mix(in srgb, var(--maroon), #000 var(--shade));
+  transform-origin: 50% 100%;
+  transform: rotateX(var(--wf));
+  transform-style: preserve-3d;
+  transition: transform 650ms cubic-bezier(.55, .05, .25, 1) calc(var(--d) + 90ms), background-color 650ms linear calc(var(--d) + 90ms);
+}
+.fold-rim {
+  position: absolute;
+  left: 1.7%;
+  right: 1.7%;
+  bottom: 100%;
+  height: var(--rim);
+  background: var(--maroon);
+  --rf: 178deg;
+  transform-origin: 50% 100%;
+  transform: rotateX(var(--rf));
+  transition: transform 300ms cubic-bezier(.55, .05, .25, 1) var(--d);
+}
+.fold-tab {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: var(--tab);
+  --tf: 94deg;   /* a touch past square: tucked just inside the side wall, never z-fighting with it */
+  background: var(--maroon);
+  transition: transform 380ms cubic-bezier(.55, .05, .25, 1) var(--d);
+}
+.fold-tab-a {
+  right: 100%;
+  transform-origin: 100% 50%;
+  clip-path: polygon(0 11%, 100% 3%, 100% 98.3%, 0 94%);
+  transform: rotateY(calc(var(--tf) * -1));
+}
+.fold-tab-b {
+  left: 100%;
+  transform-origin: 0 50%;
+  clip-path: polygon(0 3%, 100% 11%, 100% 94%, 0 98.3%);
+  transform: rotateY(var(--tf));
+}
+
+/* cut and fold lines, in the dieline's own units (face = 100) */
+.fold-lines {
+  position: absolute;
+  left: calc(var(--F) * -.8);
+  top: calc(var(--F) * -.8);
+  width: calc(var(--F) * 2.6);
+  height: calc(var(--F) * 2.6);
+  max-width: none;
+  overflow: visible;
+  pointer-events: none;
+  transform: translateZ(1px);
+  transition: opacity 220ms linear;
+}
+.fold-crease { fill: none; stroke: #FF6CBC; stroke-width: .7; stroke-dasharray: 2.4 1.6; }
+.fold-cut {
+  fill: none;
+  stroke: var(--spot);
+  stroke-width: .9;
+  stroke-linejoin: round;
+  stroke-dasharray: 1 1;
+  stroke-dashoffset: 1;
+}
+
+/* ---------- route links and replay ---------- */
+.fold-foot {
+  width: min(100%, 460px);
+  margin: 1.1rem auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem 1.2rem;
   font-family: var(--font-mono);
-  font-size: clamp(.6rem, .5rem + .4vw, .75rem);
+  font-size: var(--step--1);
+}
+.fold-routes { display: flex; flex-wrap: wrap; gap: .3rem 1rem; }
+.fold-routes a {
+  color: var(--accent-ink);
+  text-decoration: underline dashed var(--spot, #E5007E);
+  text-decoration-thickness: 1px;
+  text-underline-offset: .3em;
+  padding-block: .35rem;
+}
+.fold-routes a:hover { color: var(--avanti); text-decoration-style: solid; }
+.fold-replay {
+  order: 2;
+  display: none;
+  padding: .35rem .7rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
   color: var(--avanti);
-  text-align: center;
+  font: inherit;
+  cursor: pointer;
 }
-.fan-card:hover, .fan-card:focus-visible {
-  transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg)) translateY(-10px);
-  transition-delay: 0ms;
-  transition-duration: 200ms;
-  z-index: 3;
+.fold-replay:hover { background: var(--avanti); color: var(--paper); }
+
+/* ---------- the sequence (only with JS on and motion allowed) ---------- */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .fold-sheet, .fold-lines { display: block; }
+  .fold-replay { display: inline-block; visibility: hidden; opacity: 0; transition: opacity 300ms, visibility 0s 300ms; }
+
+  /* 1. flat on the press sheet, then the cut line is traced */
+  .fold-stage:not(.is-lift) .fold-box { --bx: 0px; --by: 0px; --bs: var(--flat); --brx: 0deg; --bry: 0deg; --brz: 0deg; }
+  .fold-stage:not(.is-turn) .fold-scene::before { opacity: 0; transition-delay: 0ms; }
+  .fold-stage.is-cut .fold-cut { stroke-dashoffset: 0; transition: stroke-dashoffset 700ms cubic-bezier(.6, 0, .35, 1); }
+
+  /* 2. the offcut falls away, the net is lifted off the sheet and held at an angle */
+  .fold-stage.is-lift .fold-sheet {
+    opacity: 0;
+    transform: translateY(7%) rotateZ(2.5deg) scale(.97);
+    transition: transform 600ms cubic-bezier(.5, 0, .75, 0), opacity 420ms linear 160ms;
+  }
+  .fold-stage.is-lift .fold-lines { opacity: 0; }
+  .fold-stage.is-turn .fold-lines { display: none; }   /* scaled up with the box it would widen the page */
+  .fold-stage.is-lift:not(.is-turn) .fold-box { --brx: -26deg; --bry: -38deg; --brz: -5deg; --bs: calc(var(--flat) * .9); }
+
+  /* 3. walls up (tabs lead), then the rims tuck inside */
+  .fold-stage:not(.is-fold) .fold-wall { --wf: 0deg; background-color: var(--maroon); }
+  .fold-stage:not(.is-fold) .fold-tab { --tf: 0deg; }
+  .fold-stage:not(.is-tuck) .fold-rim { --rf: 0deg; }
+
+  /* 4. is-turn: no override, the box takes its finished pose and stays */
+  .fold-stage:is(.is-done, .has-played) + .fold-foot .fold-replay { visibility: visible; opacity: 1; transition: opacity 300ms; }
+
+  .fold-stage.no-anim, .fold-stage.no-anim * { transition: none !important; animation: none !important; }
 }
 
-.lid {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background:
-    repeating-linear-gradient(45deg, rgba(228, 176, 33, .12) 0 2px, transparent 2px 14px),
-    var(--avanti);
-  border: 10px solid #5A0C17;
-  outline: 3px double var(--haldi);
-  outline-offset: -20px;
-  transform-origin: 50% 0;
-  transform: rotateX(-110deg);
-  transition: transform 700ms var(--ease-out);
-  backface-visibility: hidden;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .3);
-}
-.lid img { width: 46%; filter: drop-shadow(0 6px 8px rgba(0, 0, 0, .35)); }
-
-/* closed state only once JS has taken over (no JS: the box is simply open) */
-.unbox.js-unbox:not(.is-in) .lid { transform: rotateX(0deg); }
-.unbox.js-unbox:not(.is-in) .fan-card { transform: translateY(40%) rotate(0deg); opacity: 0; }
-
-.routes { gap: 3rem; }
-.route { scroll-margin-top: 2rem; }
-.route .cluster { grid-template-columns: repeat(auto-fill, minmax(min(240px, 44%), 1fr)); }
-.trio img { width: 100%; box-shadow: 0 14px 30px rgba(60, 10, 20, .2); }
-
+/* reduced motion: no fold, the finished box is simply there */
 @media (prefers-reduced-motion: reduce) {
-  .unbox.js-unbox:not(.is-in) .lid { transform: rotateX(-110deg); }
-  .unbox.js-unbox:not(.is-in) .fan-card { transform: translateX(var(--tx, 0)) rotate(var(--rot, 0deg)); opacity: 1; }
+  .fold-sheet, .fold-lines, .fold-replay { display: none; }
+  .fold-stage * { transition: none !important; }
 }
+
+/* the falling sheet and the turning box must never add a sideways scroll on phones */
+[data-project="avanti"] .project-hero { overflow-x: clip; }
+
+/* ---------- rest of the page ---------- */
+.trio img { width: 100%; box-shadow: 0 14px 30px rgba(60, 10, 20, .2); }

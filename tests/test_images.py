@@ -19,7 +19,7 @@ def out(name, size):
     return os.path.join(IMG, f"{name}-{size}.webp")
 
 
-ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["kura-sticker", "mycela-hero-cutout"]
+ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["kura-sticker", "mycela-hero-cutout", "avanti-dieline-face"]
 
 
 class TestImages(unittest.TestCase):
@@ -48,6 +48,29 @@ class TestImages(unittest.TestCase):
             im = Image.open(out(name, 800))
             self.assertEqual(im.mode, "RGBA", name)
             self.assertLess(im.getpixel((0, 0))[3], 20, name)
+
+    def test_avanti_dieline_face(self):
+        im = Image.open(out("avanti-dieline-face", 800)).convert("RGB")
+        w, h = im.size
+        self.assertLessEqual(abs(w - h), 2)
+        self.assertTrue(all(c > 225 for c in im.getpixel((8, 8))), im.getpixel((8, 8)))  # cream border, no maroon wall
+        self.assertFalse(all(c > 225 for c in im.getpixel((w // 2, h // 2))))  # the AVARTH plate
+
+    def test_avanti_base_wrapper_details_unreadable(self):
+        # the company details on each base wrapper are blurred: no sharp text edges left in the box
+        from PIL import ImageFilter
+        from prep_images import DIELINE_REDACT
+        source_widths = {"avanti-dieline-truck": 1986, "avanti-dieline-cards": 1431, "avanti-dieline-box": 1908}
+        self.assertEqual(set(DIELINE_REDACT), set(source_widths))
+        for name, box in DIELINE_REDACT.items():
+            im = Image.open(out(name, 1600)).convert("L")
+            k = im.width / source_widths[name]
+            pad = 10  # skip the feathered rim
+            # edges over the whole sheet, then cropped: filtering a crop lights up its own border
+            edges = im.filter(ImageFilter.FIND_EDGES).crop(
+                (round(box[0] * k) + pad, round(box[1] * k) + pad, round(box[2] * k) - pad, round(box[3] * k) - pad))
+            sharp = edges.point(lambda v: 255 if v > 100 else 0).histogram()[255]  # crisp text gives thousands
+            self.assertLess(sharp, 20, name)
 
     def test_mycela_cutout_is_bag_only(self):
         im = Image.open(out("mycela-hero-cutout", 800)).convert("RGBA")

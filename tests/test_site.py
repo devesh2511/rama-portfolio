@@ -379,13 +379,26 @@ class TestProjects(unittest.TestCase):
         text = root.all_text()
         for s in ("Internship project", "brief by Avarth", "truck art", "playing cards", "matchboxes"):
             self.assertIn(s, text)
-        unbox = root.find_all(has_class("unbox"))
-        self.assertEqual(len(unbox), 1)
-        self.assertTrue(unbox[0].find_all(has_class("lid")))
-        fan = unbox[0].find_all(has_class("fan"))
-        self.assertTrue(fan)
-        cards = fan[0].find_all(lambda n: n.tag == "button" and "fan-card" in n.classes())
-        self.assertEqual([c.attrs.get("data-target") for c in cards], ["route-truck", "route-cards", "route-box"])
+        # hero: the truck-art dieline folds into the box
+        self.assertFalse(root.find_all(has_class("unbox")))
+        self.assertFalse(root.find_all(has_class("lid")))
+        self.assertFalse(root.find_all(has_class("fan")))
+        stage = root.find_all(has_class("fold-stage"))
+        self.assertEqual(len(stage), 1)
+        faces = stage[0].find_all(lambda n: n.tag == "img" and "fold-face" in n.classes())
+        self.assertEqual(len(faces), 1)
+        self.assertIn("avanti-dieline-face", faces[0].attrs.get("src", ""))
+        self.assertEqual(len(stage[0].find_all(has_class("fold-wall"))), 4)
+        # it ends on the folded box itself, not on the mockup photo
+        self.assertFalse(stage[0].find_all(lambda n: n.tag == "img" and "avanti-final-box" in n.attrs.get("src", "")))
+        scene = stage[0].find_all(has_class("fold-scene"))[0]
+        self.assertEqual(scene.attrs.get("role"), "img")
+        self.assertIn("Take your time", scene.attrs.get("aria-label", ""))
+        hero = root.find_all(has_class("project-hero"))[0]
+        self.assertTrue(hero.find_all(lambda n: n.tag == "button" and "fold-replay" in n.classes()))
+        hrefs = [a.attrs.get("href") for a in hero.find_all(lambda n: n.tag == "a")]
+        for t in ("#route-truck", "#route-cards", "#route-box"):
+            self.assertIn(t, hrefs)
         ids = ids_in("work/avanti.html")
         for t in ("route-truck", "route-cards", "route-box"):
             self.assertIn(t, ids)

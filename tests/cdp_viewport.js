@@ -339,19 +339,36 @@ async function main() {
   check("mycela shows the photo when building the panels fails", broke.state === "skipped" && broke.o >= 0.99 && !broke.svg && !broke.pin, JSON.stringify(broke));
   await send("Page.removeScriptToEvaluateOnNewDocument", { identifier: probe.identifier });
 
-  // 5. Avanti fan labels are not covered by the neighbouring card
+  // 5. Avanti: the dieline folds into the box and the box stays, with no sideways scroll at any moment
   for (const [w, h] of [[320, 640], [375, 667], [1440, 900]]) {
     await viewport(w, h);
-    await go("/work/avanti.html");
-    await evaluate("document.querySelector('.unbox').scrollIntoView({block:'center'}), true");
-    await sleep(1800);
-    const covered = await evaluate(`[...document.querySelectorAll('.fan-card')].filter((card) => {
-      const rg = document.createRange(); rg.selectNodeContents(card.querySelector('span')); const s = rg.getBoundingClientRect();
-      const pts = [[s.left + 2, s.top + s.height / 2], [s.left + s.width / 2, s.top + s.height / 2], [s.right - 2, s.top + s.height / 2]];
-      return pts.some(([x, y]) => { const e = document.elementFromPoint(x, y); return !e || !card.contains(e); });
-    }).map((c) => c.dataset.target).join(',')`);
-    check(`avanti fan labels readable at ${w}x${h}`, covered === "", covered && "covered: " + covered);
+    await go("/work/avanti.html", 50);
+    const run = await evaluate(`new Promise((res) => {
+      let wide = 0; const t0 = Date.now();
+      (function tick() {
+        wide = Math.max(wide, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        if (Date.now() - t0 < 4600) setTimeout(tick, 40);
+        else res({ wide, cls: document.querySelector('.fold-stage').className,
+                   sheet: getComputedStyle(document.querySelector('.fold-sheet')).opacity,
+                   walls: [...document.querySelectorAll('.fold-wall')].map((e) => getComputedStyle(e).transform !== 'none').every(Boolean),
+                   photo: !!document.querySelector('.fold-stage img[src*="avanti-final-box"]'),
+                   replay: getComputedStyle(document.querySelector('.fold-replay')).visibility });
+      })();
+    })`);
+    check(`avanti fold ends on the folded box at ${w}x${h}`, /is-done/.test(run.cls) && run.sheet === "0" && run.walls && !run.photo && run.replay === "visible", JSON.stringify(run));
+    check(`avanti fold never scrolls sideways at ${w}x${h}`, run.wide === 0, "overflow " + run.wide + "px");
   }
+  // replaying from the keyboard keeps focus on the button
+  const kept = await evaluate(`new Promise((res) => {
+    const b = document.querySelector('.fold-replay'); b.focus(); b.click();
+    setTimeout(() => res(document.activeElement === b && !document.querySelector('.fold-stage').classList.contains('is-done')), 600);
+  })`);
+  check("avanti replay keeps keyboard focus", kept === true);
+  // from disk: the fold still plays (no fetch, modules or pixel reads)
+  await send("Page.navigate", { url: "file:///" + require("path").resolve(__dirname, "../work/avanti.html").replace(/\\/g, "/") });
+  await sleep(4600);
+  const disk = await evaluate("document.querySelector('.fold-stage').className");
+  check("avanti fold plays from disk", /is-done/.test(disk), disk);
 
 
   let failed = 0;
