@@ -291,7 +291,7 @@ class TestProjects(unittest.TestCase):
 
             order = [n.attrs["id"] for n in root.iter() if n.tag == "section" and n.attrs.get("id") in SECTIONS + ["materials"]]
             # ideation and process may be merged or dropped, but at least one stays, and the order holds
-            expected = [s for s in SECTIONS if s in order] + (["materials"] if slug == "kura-kura" else [])
+            expected = [s for s in SECTIONS if s in order]
             self.assertEqual(order, expected, page)
             for s in ("problem", "concept", "final"):
                 self.assertIn(s, order, page)
@@ -464,16 +464,44 @@ class TestProjects(unittest.TestCase):
         heads = [h.all_text().strip() for h in problem.find_all(by_tag("h3"))]
         self.assertEqual(heads, ["Backpack", "Shoe bag"])
         self.assertEqual(len(problem.find_all(by_tag("ul"))), 2)
-        materials = [n for n in root.iter() if n.attrs.get("id") == "materials"][0]
-        figs = materials.find_all(by_tag("figure"))
-        self.assertEqual(len(figs), 11)
-        for f in figs:
-            caps = f.find_all(by_tag("figcaption"))
-            self.assertTrue(caps and "tag" in caps[0].classes())
+        self.assertFalse([n for n in root.iter() if n.attrs.get("id") == "materials"], "materials left the brief")
+        # the owner's sequence: hero, problem, concept, ideation, the collection, then the scroll animation
+        order = [n.attrs["id"] for n in root.iter() if n.tag == "section" and n.attrs.get("id")]
+        self.assertEqual(order, ["problem", "concept", "ideation", "final", "shell"])
+        concept = [n for n in root.iter() if n.attrs.get("id") == "concept"][0]
+        self.assertTrue([i for i in concept.find_all(by_tag("img")) if "kura-moodboard-" in i.attrs.get("src", "")])
+        ideation = [n for n in root.iter() if n.attrs.get("id") == "ideation"][0]
+        srcs = [i.attrs.get("src", "") for i in ideation.find_all(by_tag("img"))]
+        self.assertEqual(sum("kura-sketch-" in s for s in srcs), 3)
+        self.assertEqual(sum("kura-mockup-" in s for s in srcs), 7)
+        # ideation splits by bag, backpack first, grouped as in the portfolio's process pages (26 and 28)
+        self.assertFalse(ideation.find_all(lambda n: "data-stitch" in n.attrs or "stitch-layer" in n.classes()),
+                         "no stitch lines in ideation")
+        self.assertEqual([h.all_text().strip() for h in ideation.find_all(by_tag("h3"))], ["Backpack", "Shoe bag"])
+        groups = {}
+        for gid in ("ideation-backpack", "ideation-shoebag"):
+            box = [n for n in ideation.iter() if n.attrs.get("id") == gid]
+            self.assertEqual(len(box), 1, gid)
+            groups[gid] = " ".join(i.attrs.get("src", "") for i in box[0].find_all(by_tag("img")))
+        for name in ("sketch-backpack-1", "sketch-backpack-2", "mockup-calico-1", "mockup-calico-2"):
+            self.assertIn("kura-%s-" % name, groups["ideation-backpack"])
+            self.assertNotIn("kura-%s-" % name, groups["ideation-shoebag"])
+        for name in ("sketch-shoe", "mockup-paper-1", "mockup-paper-2", "mockup-paper-3", "mockup-paper-4",
+                     "mockup-calico-3"):
+            self.assertIn("kura-%s-" % name, groups["ideation-shoebag"])
+            self.assertNotIn("kura-%s-" % name, groups["ideation-backpack"])
+        final =[n for n in root.iter() if n.attrs.get("id") == "final"][0]
+        self.assertEqual(final.find_all(has_class("section-label"))[0].all_text().strip(), "The collection")
+        self.assertEqual([h.all_text().strip() for h in final.find_all(by_tag("h3"))], ["The shoe bag", "The backpack"])
+        fsrcs = " ".join(i.attrs.get("src", "") for i in final.find_all(by_tag("img")))
+        for k in (1, 2, 3):
+            self.assertIn("kura-model-%d-" % k, fsrcs)
+        self.assertIn("kura-final-shoes-", fsrcs)
+        hero = root.find_all(has_class("project-hero"))[0]
+        self.assertFalse(hero.find_all(has_class("shell-stage")), "the scroll animation moved out of the hero")
         stage = root.find_all(has_class("shell-stage"))
         self.assertEqual(len(stage), 1)
-        imgs = stage[0].find_all(by_tag("img"))
-        self.assertTrue(any("view-transition-name:vt-kura-kura" in style_of(i) for i in imgs))
+        self.assertTrue([a for a in stage[0].ancestors() if a.attrs.get("id") == "shell"])
         frames = stage[0].find_all(has_class("fold-frame"))
         self.assertEqual([("kura-fold-%d-" % k) in frames[k - 1].attrs.get("src", "") for k in (1, 2, 3)], [True] * 3)
 

@@ -92,7 +92,8 @@ async function main() {
   // 2. stitches drawn after scrolling, with motion on
   for (const [w, h] of [[375, 667], [1440, 900]]) {
     await viewport(w, h);
-    for (const p of ["/index.html", "/work/mycela.html", "/work/orika.html", "/work/kura-kura.html"]) {
+    // Kura Kura's ideation is a plain grid with no stitch, at the owner's request
+    for (const p of ["/index.html", "/work/mycela.html", "/work/orika.html"]) {
       await go(p);
       await scrollThrough();
       const n = await evaluate("document.querySelectorAll('.stitch-layer path').length");

@@ -1,7 +1,67 @@
-/* Kura Kura: the hero pulls into a turtle-scute hexagon as you scroll, then comes back out. */
+/* Kura Kura: the hero shoe bag sheds its shell plates on arrival, then sways once from the hand;
+   cutouts poke out of their shells; at the end the shoe bag pulls into a turtle-scute hexagon as you
+   scroll, then comes back out. */
 
-.kura-hero { grid-template-columns: minmax(0, 1fr); padding-bottom: 0; }
-.kura-hero .hero-copy { max-width: 46rem; }
+/* ---------- hero: the bag cutout straight on the paper, covered in shell plates that turn away ---------- */
+.kura-piece {
+  justify-self: center;
+  /* the cutout is 446px wide: past that it would only go soft */
+  width: min(100%, 446px, calc((100svh - var(--head-h) - 8rem) * 0.7));
+  min-width: min(100%, 15rem);
+  margin: 0;
+  display: grid;
+  justify-items: center;
+}
+.kura-piece-body {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 446 / 661;
+  /* pivot on the pinched flap so the sway reads as the bag hanging from the hand */
+  transform-origin: 67% 12%;
+}
+.kura-cutout {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 18px 22px rgba(30, 42, 68, .2));
+}
+.kura-piece figcaption.note {
+  margin: -.2rem 0 0;
+  color: var(--kura);
+  font-size: var(--step-1);
+  justify-self: end;
+}
+.kura-piece-body.is-sway { animation: kura-sway 1100ms cubic-bezier(.3, 0, .3, 1) both; }
+@keyframes kura-sway {
+  0%   { rotate: 0deg; }
+  22%  { rotate: 3.2deg; }
+  48%  { rotate: -1.8deg; }
+  72%  { rotate: .8deg; }
+  100% { rotate: 0deg; }
+}
+
+/* plates are drawn by kura.js, clipped to the bag's own outline; without it (or with reduced
+   motion) the cutout just shows */
+.plates { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.plates polygon {
+  fill: var(--kura);
+  stroke: color-mix(in srgb, var(--paper) 60%, transparent);
+  stroke-width: 1.4;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: plate-off 520ms var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+  animation-play-state: paused;
+}
+.plates.is-go polygon { animation-play-state: running; }
+@keyframes plate-off {
+  0%   { transform: rotate(0) scale(1); opacity: 1; }
+  45%  { transform: rotate(-24deg) scale(.86); opacity: 1; fill: #2E3F63; }
+  100% { transform: rotate(-70deg) scale(0); opacity: 0; }
+}
+
+/* ---------- the scroll animation, now its own section at the end ---------- */
+.kura-shell-section .shell-stage { grid-column: 1 / -1; }
 
 .shell-stage {
   position: relative;
@@ -74,28 +134,99 @@
   background: var(--kura);
 }
 
-/* materials: a flat-lay on the cutting table */
-.flatlay {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1.6rem 1.8rem;
-  align-items: end;
-  padding: 2rem clamp(1rem, 3vw, 2rem) 1.6rem;
-  background:
-    linear-gradient(to right, rgba(28, 26, 22, .35) 1px, transparent 1px) 0 0 / 40px 10px repeat-x,
-    linear-gradient(to right, rgba(28, 26, 22, .2) 1px, transparent 1px) 0 0 / 8px 5px repeat-x,
-    #E6DCC4;
-  border: 1px solid rgba(28, 26, 22, .15);
+/* ---------- ideation: one subsection per bag; cutouts on the bare page in a grid, in sequence,
+   each poking out of its shell on arrival ---------- */
+/* the pop-out overshoots: clip sideways so phones never scroll horizontally mid-animation */
+#ideation { overflow-x: clip; }
+/* a grid item of .section-body: without this the wide cutouts push it past a phone screen */
+.kura-idea { min-width: 0; }
+.kura-idea + .kura-idea { margin-top: clamp(.5rem, 2vw, 1.5rem); }
+.kura-idea-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; }
+.kura-idea-head h3 { font-size: var(--step-2); letter-spacing: -0.03em; color: var(--kura); }
+.kura-idea-head .note { color: var(--sindoor); }
+/* a plain grid, read left to right in the order the pieces were made: equal cells, each cutout
+   centred at its own shape, no tilt */
+.hatch {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: clamp(1rem, 2.5vw, 2rem);
+  padding-block: .5rem 2rem;
 }
-.flatlay figure { display: grid; justify-items: center; gap: .55rem; transform: rotate(var(--r, 0deg)); }
-.flatlay img { height: clamp(70px, 9vw, 110px); width: auto; mix-blend-mode: multiply; }
-.flatlay figcaption.tag { margin-top: 0; color: var(--ink); font-size: .72rem; }
+.hatchling {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 4 / 5;
+  min-width: 0;
+  transition: transform 260ms var(--ease-out);
+}
+.hatchling img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 12px rgba(30, 42, 68, .22));
+}
+.hatchling:hover, .hatchling:focus-visible { transform: scale(1.04); }
+/* pencil on a transparent page: a shadow would trace every line */
+.hatchling.is-sketch img { filter: none; }
+
+/* arrival: tucked small and turned, then out with a little overshoot, one after another */
+.hatch:not(.is-in) .hatchling img { transform: translateY(18%) scale(.25) rotate(28deg); opacity: 0; }
+.hatch.is-in .hatchling img {
+  animation: poke-out 640ms var(--ease-thud) both;
+  animation-delay: calc(var(--i, 0) * 90ms);
+}
+@keyframes poke-out {
+  0%   { transform: translateY(18%) scale(.25) rotate(28deg); opacity: 0; }
+  35%  { opacity: 1; }
+  100% { transform: none; opacity: 1; }
+}
+
+/* handwritten notes break evenly instead of stranding one word on the second line */
+.note { text-wrap: balance; }
+
+/* ---------- the collection ---------- */
+.kc-piece { display: grid; gap: clamp(1rem, 2.5vw, 2rem); }
+.kc-piece + .kc-piece { margin-top: clamp(1.5rem, 4vw, 3.5rem); }
+.kc-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: .4rem 1rem; }
+.kc-head h3 { font-size: var(--step-2); letter-spacing: -0.03em; color: var(--kura); }
+.kc-head .note { color: var(--sindoor); max-width: 36ch; }
+.kc-head .tag { color: var(--kura); }
+
+.kura-shoebag { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+.kura-shoebag .kc-head { grid-column: 1 / -1; }
+.kura-shoebag .kp-main { grid-column: 1 / span 8; }
+.kura-shoebag .kp-side { grid-column: 9 / -1; margin-top: clamp(2rem, 8vw, 7rem); transform: rotate(2deg); }
+.kura-shoebag img { width: 100%; background: #fff; padding: .4rem; box-shadow: 0 12px 26px rgba(30, 42, 68, .2); }
+
+.kb-steps {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  max-width: 88%;
+  gap: clamp(.7rem, 1.6vw, 1.3rem);
+  align-items: end;
+}
+.kb-steps li { display: grid; gap: .5rem; justify-items: start; transform: rotate(var(--r, 0deg)); }
+.kb-steps li:nth-child(odd) { margin-bottom: clamp(1rem, 4vw, 3rem); }
+.kb-steps img { width: 100%; background: #fff; padding: .35rem; box-shadow: 0 10px 20px rgba(30, 42, 68, .18); }
+.kb-steps li { min-width: 0; }
+.kb-steps .tag { color: var(--kura); white-space: normal; max-width: 100%; }
+
+@media (max-width: 899.98px) {
+  .hatch { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .kb-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+}
 
 @media (max-width: 699.98px) {
   .shell-stage { height: 150vh; }
   .shell-inner { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 1rem; }
   .shell-frames { width: min(52vw, 200px); }
   .kura-problems { grid-template-columns: 1fr; }
+  .kura-shoebag .kp-main { grid-column: 1 / -1; }
+  .kura-shoebag .kp-side { grid-column: 4 / -1; margin-top: -1.5rem; }
 }
 
 /* short screens (landscape phones): no pinning; the shell closes as it passes, photos side by side */
@@ -108,6 +239,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .hatch .hatchling img, .hatch:not(.is-in) .hatchling img { animation: none; transform: none; opacity: 1; }
   .shell-stage { height: auto; --t: 1; }
   .shell-inner { position: static; height: auto; overflow: visible; }
   .shell { clip-path: polygon(25% 6%, 75% 6%, 96% 50%, 75% 94%, 25% 94%, 4% 50%); }

@@ -96,6 +96,9 @@ MAPPING = {
     "kura-model-3": WA + "20 at 00.50.38 (1).jpeg",
     "kura-model-4": WA + "20 at 00.50.38.jpeg",
     "kura-fold-1": "portfolio (28).png",
+    # hero: portfolio (28) / PDF p29 X7 with the wall and the lower hand removed (rembg birefnet-general),
+    # arm and strap faded where they leave the frame
+    "kura-hero-cutout": "portfolio (28)-cutout.png",
     "kura-fold-2": "portfolio (29).png",
     "kura-fold-3": "portfolio (30).png",
     "kura-final-wide": "portfolio (31).png",
