@@ -1,47 +1,188 @@
-/* Ignis: lava pours down over the hero, cools from carnelian to basalt, and sets the piece into it. */
+/* Ignis: lava pours onto the page, cools into a raw ingot, is drawn out into the nose pin, gets its stones,
+   and a light sweeps over the finished piece. No backdrop: just the lava and the piece on the paper.
+   The SVG works in the studio photo's own pixels (774x1135), so the cut-out piece, the drawn wire and the
+   stone line up. The resting state (no JS, reduced motion, and the end of the sequence) is the finished piece;
+   JS adds phase classes and every beat below is a short keyframe animation. */
 
-.lava-stage {
-  position: relative;
-  width: min(100%, 520px);
-  aspect-ratio: 1 / 1.08;
-  justify-self: center;
+/* the stage is never taller than the room under the header (short landscape phones), with the foot below it */
+[data-project="ignis"] .sig-stage {
+  --room: calc(100vh - var(--head-h, 76px) - 5rem);
+  --forge-w: min(100%, 620px, calc(var(--room) * 774 / 530));
 }
-.lava {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+@supports (height: 100svh) {
+  [data-project="ignis"] .sig-stage { --room: calc(100svh - var(--head-h, 76px) - 5rem); }
 }
-.lava-hot { fill: var(--ignis); transform: translateY(1.6px); }
-.lava-flow { fill: #3A2A24; }
+.forge-stage {
+  --basalt: #2B1C17;
+  width: var(--forge-w);
+  margin-inline: auto;
+}
+.forge { display: block; width: 100%; height: auto; }
 
-.lava-piece {
-  position: absolute;
-  z-index: 2;
-  left: 50%;
-  bottom: 4%;
-  width: 52%;
-  transform: translateX(-50%) rotate(-2deg);
-  background: #fff;
-  padding: .45rem;
-  box-shadow: 0 0 0 5px #3A2A24, 0 18px 40px rgba(58, 42, 36, .45);
-}
-.lava-piece img { width: 100%; }
+/* lava, then raw metal (only shown while the sequence plays) */
+.forge-ingot { display: none; }
+.forge-melt { fill: #6F6A66; }
+.forge-rim { fill: #A8A29C; transform: translateY(-5px); }
+.forge-cracks path { fill: none; stroke: var(--basalt); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+.forge .stream, .forge .blob, .forge .drop { transform-box: fill-box; }
+.forge .stream { transform-origin: 50% 0; }
+.forge .blob { transform-origin: 50% 50%; }
 
-/* motion, only once JS has poured the shapes in */
-.lava-stage.js-lava .lava circle,
-.lava-stage.js-lava .lava .stream {
-  transition: transform 1100ms cubic-bezier(.55, 0, .75, .45);
-  transition-delay: var(--delay, 0ms);
-}
-.lava .stream { transform-box: fill-box; transform-origin: 50% 0; }
-.lava circle { transform: translateY(calc(var(--d, 0) * 1px)); }
-.lava-stage.js-lava:not(.is-in) .lava circle { transform: translateY(0); }
-.lava-stage.js-lava:not(.is-in) .lava .stream { transform: scaleY(0); }
+/* the finished piece */
+/* the gap is a little longer than the path and the hidden state starts a little past its end, so no
+   zero-length dash sits on the path: Chrome paints a round cap even for those, a disc 175 units wide */
+.forge-spine { fill: none; stroke: #fff; stroke-width: 175; stroke-linecap: round; stroke-dasharray: 1 1.02; stroke-dashoffset: 0; }
+.forge-wire { fill: none; stroke: #B5B3AD; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 1 1.02; stroke-dashoffset: 0; }
+.forge-wire-hi { stroke: #F3F2ED; stroke-width: 3.5; }
+.forge-wire-hot { stroke: #FFB13B; opacity: 0; }
+.forge-body-hot { opacity: 0; }
+/* at rest only the owner's cutout shows; the drawn wire is a stand-in while the metal is still hot */
+.forge-wire-g { opacity: 0; }
+.forge-glint { fill: #FFFDF4; transform-box: fill-box; transform-origin: 50% 50%; transform: scale(0); }
+.forge-shine { mix-blend-mode: soft-light; opacity: 0; transform-box: fill-box; transform-origin: 50% 50%; transform: translateX(0) skewX(-18deg); }
 
-.lava-stage.js-lava .lava-flow { transition: fill 1200ms linear 600ms; }
-.lava-stage.js-lava:not(.is-in) .lava-flow { fill: var(--ignis); }
+.forge-foot {
+  width: var(--forge-w);
+  margin: 1.2rem auto 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .6rem 1.2rem;
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+}
+.forge-steps { display: flex; gap: .3rem .9rem; margin: 0; padding: 0; list-style: none; color: var(--ink-soft); }
+.forge-steps li { counter-increment: forge; }
+.forge-steps li::before { content: counter(forge) "/ "; opacity: .6; }
+.forge-replay {
+  display: none;
+  padding: .35rem .7rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: var(--accent-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.forge-replay:hover { background: var(--accent-ink); color: var(--paper); }
+
+/* ---------- the sequence (only with JS on and motion allowed) ----------
+   JS adds the phase classes in turn and keeps them: is-pour 0, is-cool 900, is-draw 2100, is-set 3150,
+   is-polish 3550, then is-done at 4200ms. Delays below are from the start of each phase.
+   js-forge is set by a tiny inline script while the page is parsed, so the finished piece never flashes first. */
+@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
+  .forge-replay { display: inline-block; visibility: hidden; opacity: 0; transition: opacity 300ms, visibility 0s 300ms; }
+  .forge-stage.has-played + .forge-foot .forge-replay { visibility: visible; opacity: 1; transition: opacity 300ms; }
+
+  /* before the pour: an empty page */
+  .js-forge:not(.is-done) .forge-ingot { display: inline; }
+  .js-forge:not(.is-done) .stream { transform: scaleY(0); }
+  .js-forge:not(.is-done) :is(.blob, .drop) { transform: scale(0); }
+  .js-forge:not(.is-done) .forge-cracks path { stroke-dasharray: 1 1.02; stroke-dashoffset: 1.01; }
+  .js-forge:not(.is-done) :is(.forge-spine, .forge-wire) { stroke-dashoffset: 1.01; }
+  .js-forge:not(.is-done) :is(.forge-body-hot, .forge-wire-hot) { opacity: 1; }
+  .js-forge:not(.is-done) .forge-stone { opacity: 0; }
+  .js-forge:not(.is-done) .forge-wire-g { opacity: 1; }
+  .js-forge:not(.is-done) .forge-final { opacity: 0; }
+  .js-forge:not(.is-done) .forge-shine { opacity: .5; }
+
+  /* 1. pour: a stream falls, droplets with it, and pools into a lump, white-hot going orange */
+  .is-pour .forge .stream { animation: forge-stream-in 380ms cubic-bezier(.55, 0, 1, .45) both, forge-stream-out 320ms 700ms cubic-bezier(.55, 0, 1, .45) forwards; }
+  .is-pour .forge .drop { animation: forge-drop 420ms var(--delay) cubic-bezier(.55, 0, 1, .45) both; }
+  .is-pour .forge .blob { animation: forge-blob 520ms var(--delay) cubic-bezier(.2, .9, .3, 1.15) both; }
+  .is-pour .forge-melt { animation: forge-heat 900ms linear both; }
+  .is-pour .forge-rim { animation: forge-heat-rim 900ms linear both; }
+
+  /* 2. cool: red, then raw grey metal; the crust cracks while it still glows inside, then goes dark.
+        The raw ingot then holds still until the draw. */
+  .is-cool .forge-melt { animation: forge-cool 800ms linear both; }
+  .is-cool .forge-rim { animation: forge-cool-rim 800ms linear both; }
+  .is-cool .forge-cracks path { animation: forge-dash 320ms 300ms cubic-bezier(.3, 0, .2, 1) both, forge-crack-cool 600ms 500ms linear both; }
+
+  /* 3. draw: the ingot thins out as the metal spreads into the body, then the hook is drawn;
+        the fresh metal is hot and cools to silver */
+  .is-draw .forge-ingot { transform-box: view-box; transform-origin: 330px 665px; animation: forge-ingot-out 260ms cubic-bezier(.2, 0, .3, 1) both; }
+  .is-draw .forge-spine { animation: forge-dash 820ms 50ms cubic-bezier(.45, 0, .2, 1) both; }
+  .is-draw .forge-wire { animation: forge-dash 520ms 750ms cubic-bezier(.4, 0, .2, 1) both; }
+  .is-draw .forge-body-hot { animation: forge-fade-out 650ms 800ms linear both; }
+  .is-draw .forge-wire-hot { animation: forge-dash 520ms 750ms cubic-bezier(.4, 0, .2, 1) both, forge-fade-out 500ms 1150ms linear both; }
+
+  /* 4. set: the carnelian drops into its bezel, the small stones glint one by one */
+  .is-set .forge-stone { animation: forge-stone 380ms cubic-bezier(.3, 1.45, .55, 1) both; }
+  .is-set .forge-glint { animation: forge-glint 300ms calc(250ms + var(--i) * 45ms) ease-out both; }
+
+  /* 5. polish: the drawn wire gives way to the real piece, and a light sweeps across it */
+  .is-polish .forge-final { animation: forge-fade-in 380ms ease-out both; }
+  .is-polish .forge-wire-g { animation: forge-fade-out 380ms ease-in both; }
+  .is-polish .forge-shine { animation: forge-shine 620ms cubic-bezier(.4, 0, .2, 1) both; }
+
+  /* the step labels light up in turn */
+  .forge-steps li { transition: color 250ms; }
+  .is-pour + .forge-foot li:nth-child(1),
+  .is-cool + .forge-foot li:nth-child(2),
+  .is-draw + .forge-foot li:nth-child(3),
+  .is-set + .forge-foot li:nth-child(4),
+  .is-done + .forge-foot li { color: var(--accent-ink); }
+
+  .forge-stage.no-anim, .forge-stage.no-anim * { animation: none !important; }
+}
+
+@keyframes forge-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes forge-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes forge-dash { from { stroke-dashoffset: 1.01; } to { stroke-dashoffset: 0; } }
+@keyframes forge-stream-in { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes forge-stream-out { from { transform: translateY(0); } to { transform: translateY(470px); } }
+@keyframes forge-drop {
+  from { transform: translateY(0) scale(1); }
+  to { transform: translateY(var(--fall)) scale(.6); }
+}
+@keyframes forge-blob { from { transform: scale(0); } to { transform: scale(1); } }
+@keyframes forge-heat {
+  0% { fill: #FFF1C9; }
+  40% { fill: #FFB13B; }
+  100% { fill: #E2551B; }
+}
+@keyframes forge-heat-rim {
+  0% { fill: #FFFBEA; }
+  100% { fill: #FFB13B; }
+}
+@keyframes forge-cool {
+  0% { fill: #E2551B; }
+  45% { fill: #7A2410; }
+  100% { fill: #6F6A66; }
+}
+@keyframes forge-cool-rim {
+  0% { fill: #FFB13B; }
+  45% { fill: #9C3A16; }
+  100% { fill: #A8A29C; }
+}
+@keyframes forge-crack-cool {
+  from { stroke: #FFB13B; }
+  to { stroke: #2B1C17; }
+}
+@keyframes forge-ingot-out {
+  from { opacity: 1; transform: scale(1, 1); }
+  55% { opacity: 0; }
+  to { opacity: 0; transform: scale(.7, .45); }
+}
+@keyframes forge-stone {
+  from { opacity: 0; transform: translateY(-150px); }
+  25% { opacity: 1; }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes forge-glint {
+  0% { transform: scale(0) rotate(0deg); }
+  45% { transform: scale(1.2) rotate(45deg); }
+  100% { transform: scale(0) rotate(90deg); }
+}
+@keyframes forge-shine {
+  from { transform: translateX(0) skewX(-18deg); }
+  to { transform: translateX(1320px) skewX(-18deg); }
+}
+
+/* the pour and the falling stone must never add a sideways scroll on phones */
+[data-project="ignis"] .project-hero { overflow-x: clip; }
 
 /* a brief ember glow when a finished piece is pointed at */
 @keyframes ember {
@@ -49,21 +190,170 @@
   33% { box-shadow: 0 0 40px rgba(226, 85, 27, .55), 0 12px 30px rgba(40, 30, 10, .18); }
   100% { box-shadow: 0 12px 30px rgba(40, 30, 10, .18); }
 }
-body[data-project="ignis"] .showcase a:hover img,
-body[data-project="ignis"] .showcase a:focus-visible img { animation: ember 600ms ease-out; }
+body[data-project="ignis"] .ignis-collection a:hover img,
+body[data-project="ignis"] .ignis-collection a:focus-visible img { animation: ember 600ms ease-out; }
 
-.ignis-groups { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem clamp(1.5rem, 3vw, 3rem); }
-.ignis-groups .cluster { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ignis-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.ignis-side > :nth-child(even) { margin-inline-start: 0; margin-top: 2.5rem; }
+/* ---------- ideation: each piece's sketch pages beside its marker render ----------
+   Same layout as Mycela's and Avanti's pairings. Four rows, one per piece. Left: the two sketch pages, loose
+   and tilted; they are tall, so the second sits beside the first and overlaps it. Right: the render, mounted
+   on a basalt slab like the forge. The renders are small scans (about 380px), so the column is capped near
+   their own size. Below 700px everything stacks: tag, pages, render. */
+.sheet-section .section-label { position: static; }
 
-@media (max-width: 699.98px) {
-  .ignis-groups { grid-template-columns: 1fr; }
+.pairings {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: clamp(3.5rem, 8vw, 7rem);
+}
+.pairing {
+  --lap: 2%;  /* the second page only just touches the first */
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  grid-template-rows: auto auto;
+  column-gap: clamp(1.5rem, 4vw, 4rem);
+  row-gap: 1rem;
+  scroll-margin-top: 2rem;
+}
+.pairing .sheets-tag {
+  grid-column: 1 / -1;
+  grid-row: 1;
+  margin: 0;
+  display: flex;
+  gap: .8rem;
+  align-items: baseline;
+  flex-wrap: wrap;
+  line-height: 1;
+}
+.pairing-sketches { grid-column: 1; grid-row: 2; display: flex; align-items: flex-start; }
+.pairing-photo { grid-column: 2; grid-row: 2; align-self: center; justify-self: start; display: block; }
+
+/* a page is a slot (.sheet, it takes the room) holding the paper (.leaf, it tilts and turns).
+   A page laid on its side (.is-turned, --turn: +-90deg) gets a landscape slot, aspect --k (the scan's
+   height over width), so the turned paper fills exactly the room it takes and never spills onto its
+   neighbour or the render. The pages sit side by side and only just touch. */
+.sheet {
+  position: relative;
+  z-index: 1;
+  display: block;
+  flex: none;
+  width: var(--w, 49%);
+}
+.leaf {
+  display: block;
+  background: #FBF7EC;   /* a lighter leaf than the page it lies on */
+  padding: clamp(.4rem, 1vw, .8rem);
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .1), 0 12px 26px rgba(40, 30, 10, .14);
+  rotate: calc(var(--turn, 0deg) + var(--r, 0deg));
+  transition: rotate 240ms var(--ease-out), scale 240ms var(--ease-out), box-shadow 240ms var(--ease-out);
+}
+.leaf img { display: block; width: 100%; height: auto; }
+.sheet.is-turned { aspect-ratio: var(--k) / 1; }
+.sheet.is-turned .leaf {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(100% / var(--k));   /* the slot's height */
+  height: calc(100% * var(--k));  /* the slot's width */
+  translate: -50% -50%;
+}
+.sheet.is-turned .leaf img { height: 100%; object-fit: contain; }
+.sheet + .sheet { margin-left: calc(var(--lap) * -1); margin-top: 7%; z-index: 2; }
+
+/* tablets and phones: the column is too narrow for two pages abreast, so they stack, offset left and right */
+@media (max-width: 1099.98px) {
+  .pairing-sketches { flex-direction: column; }
+  .sheet { width: var(--ws, 86%); }
+  .sheet + .sheet { align-self: flex-end; margin: -2% 0 0; }
 }
 
+/* picking a page up: it comes to the top and squares up to its quarter turn */
+.sheet:hover,
+.sheet:focus-visible { z-index: 3; }
+.sheet:hover .leaf,
+.sheet:focus-visible .leaf {
+  rotate: var(--turn, 0deg);
+  scale: 1.015;
+  box-shadow: 0 1px 1px rgba(40, 30, 10, .1), 0 22px 40px rgba(40, 30, 10, .2);
+}
+
+/* the render on a slab of the same basalt as the forge */
+.render {
+  width: min(100%, 420px);
+  padding: clamp(.45rem, 1.1vw, .8rem);
+  background: #2B1C17;
+  box-shadow: 0 0 0 4px #3A2A24, 0 18px 38px rgba(58, 42, 36, .38);
+  rotate: .8deg;
+}
+.render img { display: block; width: 100%; height: auto; }
+#ideation-nosepin .render { width: min(100%, 500px); }
+
+/* each render is laid down by hand, not stamped: its own tilt, and its own height against the pages */
+#ideation-ring .render { rotate: 1deg; align-self: start; margin-top: 6%; }
+#ideation-earring .render { rotate: -1.6deg; align-self: end; margin-bottom: 8%; }
+#ideation-bracelet .render { rotate: .5deg; }
+#ideation-nosepin .render { rotate: -90deg; align-self: end; }
+
+/* the collection: four pieces of near-equal visual weight.
+   --w is a width weight chosen so every photo covers the same area
+   (portraits are 3:4, the ring and bracelet 4:3); the earring gets
+   about 15% more area so it still leads. Two per row, staggered. */
+.ignis-collection {
+  --g: clamp(1rem, 2.5vw, 2rem);
+  --u: calc((100% - var(--g)) / 2.081);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--g);
+}
+.ignis-collection a { display: block; width: calc(var(--u) * var(--w)); }
+.ignis-collection img { width: 100%; height: auto; box-shadow: 0 12px 30px rgba(40, 30, 10, .18); }
+.ic-earring { --w: .926; }
+.ic-ring { --w: 1.155; }
+.ic-bracelet { --w: 1.155; }
+.ic-nosepin { --w: .864; }
+
+@media (max-width: 699.98px) {
+  .pairing { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; row-gap: .9rem; }
+  .pairing .sheets-tag, .pairing-sketches, .pairing-photo { grid-column: 1; grid-row: auto; }
+  .pairing .render { width: 92%; margin: 1.2rem 0 0; justify-self: end; }
+  #ideation-earring .render, #ideation-nosepin .render { justify-self: start; }
+}
+
+/* entrance, once per row: the pages are dealt onto the bench, then the render rises out of the slab
+   still glowing, and cools to its own white and grey. Clip and filter only, so if a transition never
+   runs the render is simply there. */
+.pairing[data-reveal] .sheet {
+  transition: opacity 240ms var(--ease-out) var(--deal, 0ms), transform 560ms var(--ease-thud) var(--deal, 0ms);
+}
+.pairing[data-reveal] .sheet + .sheet { --deal: 90ms; }
+.pairing[data-reveal]:not(.is-in) .sheet { opacity: 0; transform: translateY(-1.75rem) rotate(calc(var(--r, 0deg) * 4)); }
+.pairing[data-reveal] .render img {
+  transition: clip-path 520ms cubic-bezier(.5, 0, .2, 1) 240ms, filter 900ms linear 520ms;
+}
+.pairing[data-reveal]:not(.is-in) .render img {
+  clip-path: inset(100% 0 0 0);
+  filter: sepia(1) saturate(6) hue-rotate(-18deg) brightness(1.15);
+}
+.pairing[data-reveal] .sheets-tag { transition: opacity 300ms var(--ease-out) 200ms; }
+.pairing[data-reveal]:not(.is-in) .sheets-tag { opacity: 0; }
+
+/* narrow phones: one per row, same area ratios, zigzag left and right */
+@media (max-width: 559.98px) {
+  .ignis-collection { flex-direction: column; align-items: flex-start; }
+  .ignis-collection .ic-earring { width: 74%; }
+  .ignis-collection .ic-ring { width: 92%; align-self: flex-end; }
+  .ignis-collection .ic-bracelet { width: 92%; }
+  .ignis-collection .ic-nosepin { width: 69%; align-self: flex-end; }
+}
+
+/* reduced motion: no forge, the finished piece is simply there */
 @media (prefers-reduced-motion: reduce) {
-  .lava-stage.js-lava:not(.is-in) .lava circle { transform: translateY(calc(var(--d, 0) * 1px)); }
-  .lava-stage.js-lava:not(.is-in) .lava .stream { transform: none; }
-  .lava-stage.js-lava:not(.is-in) .lava-flow { fill: #3A2A24; }
-  body[data-project="ignis"] .showcase a:hover img { animation: none; }
+  .forge-replay { display: none; }
+  body[data-project="ignis"] .ignis-collection a:hover img,
+  body[data-project="ignis"] .ignis-collection a:focus-visible img { animation: none; }
+  .pairing[data-reveal] .sheet, .pairing[data-reveal] .render img, .pairing[data-reveal] .sheets-tag { transition: none; }
+  .pairing[data-reveal]:not(.is-in) .sheet,
+  .pairing[data-reveal]:not(.is-in) .render img,
+  .pairing[data-reveal]:not(.is-in) .sheets-tag { opacity: 1; transform: none; clip-path: none; filter: none; }
 }

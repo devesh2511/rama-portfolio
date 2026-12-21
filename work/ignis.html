@@ -1,32 +1,40 @@
 <!doctype html>
 <html lang="en">
+
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>The Ignis, lava-inspired jewellery by Rama Shahane</title>
-  <meta name="description" content="The Ignis: a jewellery collection inspired by molten lava and volcanic eruptions, with a ring, earrings, a bracelet and a nose pin. By Rama Shahane.">
+  <meta name="description"
+    content="The Ignis: a jewellery collection inspired by molten lava and volcanic eruptions, with a ring, earrings, a bracelet and a nose pin. By Rama Shahane.">
   <meta name="theme-color" content="#1F4A3D">
   <link rel="icon" type="image/png" href="../img/favicon.png?v=3">
   <link rel="apple-touch-icon" href="../img/favicon.png?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap">
   <link rel="stylesheet" href="../css/base.css">
   <link rel="stylesheet" href="../css/project.css">
   <link rel="stylesheet" href="../css/sig/ignis.css">
+  <link rel="preload" as="image" href="../img/ignis-final-nosepin-studio-800.webp" fetchpriority="high">
+  <link rel="preload" as="image" href="../img/ignis-nosepin-cutout-800.webp">
   <script async src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.js"></script>
   <script defer src="../js/core.js"></script>
   <script defer src="../js/project.js"></script>
   <script defer src="../js/lightbox.js"></script>
   <script defer src="../js/sig/ignis.js"></script>
 </head>
+
 <body class="paper" data-project="ignis" style="--accent: var(--ignis); --accent-ink: #B23A0E">
   <a class="skip-link" href="#problem">Skip to the project</a>
 
   <header class="project-top mat">
     <div class="mat-ruler" aria-hidden="true"></div>
     <nav class="project-bar" aria-label="Project">
-      <a href="../index.html#work"><svg class="hand-arrow" viewBox="0 0 48 20" aria-hidden="true"><path d="M2 11c10-2 24-2 40-1M34 3c3 3 6 5 9 7-3 2-6 5-8 8"/></svg>back to the bench</a>
+      <a href="../index.html#work"><svg class="hand-arrow" viewBox="0 0 48 20" aria-hidden="true">
+          <path d="M2 11c10-2 24-2 40-1M34 3c3 3 6 5 9 7-3 2-6 5-8 8" />
+        </svg>back to the bench</a>
       <span>04 of 05</span>
     </nav>
   </header>
@@ -37,32 +45,135 @@
         <span class="tag">04/ jewellery design</span>
         <h1 class="project-title">The Ignis</h1>
         <p class="project-kind">Ring, earrings, bracelet and nose pin</p>
-        <p class="note" style="--note-rot:-3deg">lava, caught mid-flow.</p>
+        <p class="note" style="--note-rot:-3deg">it was lava, once.</p>
       </div>
-      <div class="sig-stage lava-stage" data-reveal>
-        <svg class="lava" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <filter id="goo" x="-10%" y="-10%" width="120%" height="140%">
-              <feGaussianBlur in="SourceGraphic" stdDeviation="2.2" result="blur"/>
-              <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/>
-            </filter>
-          </defs>
-          <g class="lava-hot" filter="url(#goo)"></g>
-          <g class="lava-flow" filter="url(#goo)"></g>
-        </svg>
-        <figure class="lava-piece">
-          <img src="../img/ignis-final-earring-800.webp" width="774" height="1135" fetchpriority="high"
-               alt="An Ignis earring: a flowing silver hook with a row of small stones and an orange carnelian drop"
-               style="view-transition-name: vt-ignis">
-        </figure>
+      <div class="sig-stage">
+        <!-- Lava pours onto the page, cools into a raw ingot, is drawn into the nose pin and gets its stones; no
+             backdrop. Everything is in the studio photo's pixels (774x1135), so cutout, wire and stone line up. -->
+        <div class="forge-stage" data-reveal style="view-transition-name: vt-ignis">
+          <svg class="forge" viewBox="-67 270 774 530" role="img"
+            aria-label="The Ignis nose pin in silver: a wire hook over a flowing body set with rows of small stones and an oval carnelian">
+            <defs>
+              <filter id="goo" filterUnits="userSpaceOnUse" x="0" y="200" width="774" height="760">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="13" result="blur" />
+                <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" />
+              </filter>
+              <!-- the same goo, lit from the upper left so the lump reads as molten, then solid, metal -->
+              <filter id="goo-metal" filterUnits="userSpaceOnUse" x="0" y="200" width="774" height="760">
+                <feGaussianBlur in="SourceGraphic" stdDeviation="13" result="blur" />
+                <feColorMatrix in="blur" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="goo" />
+                <feGaussianBlur in="goo" stdDeviation="7" result="bump" />
+                <feSpecularLighting in="bump" surfaceScale="7" specularConstant=".85" specularExponent="18"
+                  lighting-color="#FFE7BF" result="spec">
+                  <fePointLight x="220" y="470" z="260" />
+                </feSpecularLighting>
+                <feComposite in="spec" in2="goo" operator="in" result="shine" />
+                <feComposite in="goo" in2="shine" operator="arithmetic" k1="0" k2="1" k3=".45" k4="0" />
+              </filter>
+              <!-- silver read as white-hot metal: light parts glow yellow, shadows deep red -->
+              <filter id="forge-heat" color-interpolation-filters="sRGB">
+                <feColorMatrix values="0.4 0.4 0.2 0 0.35  0.3 0.3 0.15 0 0.04  0.1 0.1 0.05 0 0  0 0 0 1 0" />
+              </filter>
+              <!-- the polish only lights the metal, never the paper around it -->
+              <mask id="forge-piece-mask" maskUnits="userSpaceOnUse" x="-100" y="270" width="900" height="620"
+                style="mask-type: alpha">
+                <image href="../img/ignis-nosepin-cutout-800.webp" x="20" y="375" width="592" height="390" />
+              </mask>
+              <linearGradient id="forge-shine" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0" stop-color="#fff" stop-opacity="0" />
+                <stop offset=".5" stop-color="#fff" stop-opacity=".85" />
+                <stop offset="1" stop-color="#fff" stop-opacity="0" />
+              </linearGradient>
+              <clipPath id="forge-stone-clip">
+                <ellipse cx="444.5" cy="652.3" rx="61.5" ry="54" transform="rotate(-28 444.5 652.3)" />
+              </clipPath>
+              <clipPath id="forge-pour-clip">
+                <rect x="0" y="200" width="774" height="460" />
+              </clipPath>
+              <!-- the metal spreads from the ingot's middle out to the hook end and up to the top lobe -->
+              <mask id="forge-body-mask" maskUnits="userSpaceOnUse" x="0" y="270" width="774" height="620">
+                <path class="forge-spine" pathLength="1"
+                  d="M340 640 C332 636 305 615 290 618 C275 621 264 644 250 660 C236 676 222 701 205 712 C188 723 169 728 150 728 C131 728 108 721 90 715 C72 709 48 694 40 690" />
+                <path class="forge-spine" pathLength="1"
+                  d="M340 640 C350 641 382 646 400 648 C418 650 432 656 450 650 C468 644 491 631 505 615 C519 599 526 578 535 555 C544 532 555 502 560 480 C565 458 566 435 566 420 C566 405 559 397 558 392" />
+                <ellipse cx="444.5" cy="652.3" rx="59" ry="51.5" transform="rotate(-28 444.5 652.3)" fill="#000" />
+                <!-- the hook wire is drawn separately, so keep it out of the body (but not where it joins the body) -->
+                <path pathLength="1" fill="none" stroke="#000" stroke-width="34" stroke-dasharray="0 .05 .9 1"
+                  d="M488 438 C485 434 479 424 474 418 C468 413 462 408 455 404 C448 400 439 399 431 397 C423 395 416 394 408 394 C400 394 392 394 384 395 C376 397 367 399 359 402 C352 405 344 408 337 413 C330 417 323 422 316 427 C309 432 303 438 297 444 C291 450 286 457 281 464 C276 470 271 478 267 485 C262 492 258 499 254 506 C250 513 246 521 242 528 C238 535 233 541 229 548 C224 555 220 563 215 570 C209 577 204 584 198 590 C193 596 187 602 181 607 C174 613 167 618 161 624 C154 629 147 633 140 638 C132 643 125 648 116 652 C108 656 97 663 88 664 C79 666 67 661 63 661" />
+              </mask>
+            </defs>
+
+            <g class="forge-fx" aria-hidden="true">
+              <g class="forge-ingot">
+                <g class="forge-rim" filter="url(#goo)"></g>
+                <g class="forge-melt" filter="url(#goo-metal)"></g>
+                <g class="forge-cracks">
+                  <path pathLength="1" d="M228 660 l26 -9 l17 11 l28 -7" />
+                  <path pathLength="1" d="M318 618 l12 19 l-7 21 l11 15" />
+                  <path pathLength="1" d="M352 684 l24 -7 l14 13 l25 -5" />
+                  <path pathLength="1" d="M420 634 l-9 19 l15 17" />
+                </g>
+              </g>
+              <g mask="url(#forge-body-mask)">
+                <image class="forge-body" href="../img/ignis-nosepin-cutout-800.webp" x="20" y="375" width="592"
+                  height="390" />
+                <image class="forge-body forge-body-hot" href="../img/ignis-nosepin-cutout-800.webp" x="20" y="375"
+                  width="592" height="390" filter="url(#forge-heat)" />
+              </g>
+              <g class="forge-wire-g">
+                <path class="forge-wire" pathLength="1"
+                  d="M488 438 C485 434 479 424 474 418 C468 413 462 408 455 404 C448 400 439 399 431 397 C423 395 416 394 408 394 C400 394 392 394 384 395 C376 397 367 399 359 402 C352 405 344 408 337 413 C330 417 323 422 316 427 C309 432 303 438 297 444 C291 450 286 457 281 464 C276 470 271 478 267 485 C262 492 258 499 254 506 C250 513 246 521 242 528 C238 535 233 541 229 548 C224 555 220 563 215 570 C209 577 204 584 198 590 C193 596 187 602 181 607 C174 613 167 618 161 624 C154 629 147 633 140 638 C132 643 125 648 116 652 C108 656 97 663 88 664 C79 666 67 661 63 661" />
+                <path class="forge-wire forge-wire-hi" pathLength="1"
+                  d="M488 438 C485 434 479 424 474 418 C468 413 462 408 455 404 C448 400 439 399 431 397 C423 395 416 394 408 394 C400 394 392 394 384 395 C376 397 367 399 359 402 C352 405 344 408 337 413 C330 417 323 422 316 427 C309 432 303 438 297 444 C291 450 286 457 281 464 C276 470 271 478 267 485 C262 492 258 499 254 506 C250 513 246 521 242 528 C238 535 233 541 229 548 C224 555 220 563 215 570 C209 577 204 584 198 590 C193 596 187 602 181 607 C174 613 167 618 161 624 C154 629 147 633 140 638 C132 643 125 648 116 652 C108 656 97 663 88 664 C79 666 67 661 63 661" />
+                <path class="forge-wire forge-wire-hot" pathLength="1"
+                  d="M488 438 C485 434 479 424 474 418 C468 413 462 408 455 404 C448 400 439 399 431 397 C423 395 416 394 408 394 C400 394 392 394 384 395 C376 397 367 399 359 402 C352 405 344 408 337 413 C330 417 323 422 316 427 C309 432 303 438 297 444 C291 450 286 457 281 464 C276 470 271 478 267 485 C262 492 258 499 254 506 C250 513 246 521 242 528 C238 535 233 541 229 548 C224 555 220 563 215 570 C209 577 204 584 198 590 C193 596 187 602 181 607 C174 613 167 618 161 624 C154 629 147 633 140 638 C132 643 125 648 116 652 C108 656 97 663 88 664 C79 666 67 661 63 661" />
+              </g>
+              <g class="forge-stone">
+                <image href="../img/ignis-final-nosepin-studio-800.webp" x="0" y="0" width="774" height="1135"
+                  clip-path="url(#forge-stone-clip)" />
+              </g>
+              <!-- the finished piece, real wire and all: the sequence settles on it -->
+              <image class="forge-final" href="../img/ignis-nosepin-cutout-800.webp" x="20" y="375" width="592"
+                height="390" />
+              <g class="forge-glints">
+                <g transform="translate(150 738)"><path class="forge-glint" style="--i:0" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(205 726)"><path class="forge-glint" style="--i:1" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(240 700)"><path class="forge-glint" style="--i:2" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(265 662)"><path class="forge-glint" style="--i:3" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(285 615)"><path class="forge-glint" style="--i:4" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(550 585)"><path class="forge-glint" style="--i:5" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(570 540)"><path class="forge-glint" style="--i:6" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(586 500)"><path class="forge-glint" style="--i:7" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(588 452)"><path class="forge-glint" style="--i:8" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+                <g transform="translate(565 408)"><path class="forge-glint" style="--i:9" d="M0 -13C1.5 -3 3 -1.5 13 0C3 1.5 1.5 3 0 13C-1.5 3 -3 1.5 -13 0C-3 -1.5 -1.5 -3 0 -13Z" /></g>
+              </g>
+              <g mask="url(#forge-piece-mask)">
+                <rect class="forge-shine" x="-420" y="270" width="220" height="620" fill="url(#forge-shine)" />
+              </g>
+            </g>
+          </svg>
+          <!-- hide the finished piece before first paint; if js/sig/ignis.js never starts, show it anyway -->
+          <script>(function (s) { s.classList.add("js-forge"); setTimeout(function () { if (!s.dataset.forge) s.classList.add("is-done"); }, 6000); })(document.currentScript.parentNode);</script>
+        </div>
+        <div class="forge-foot">
+          <ol class="forge-steps" aria-label="How the piece is made">
+            <li>pour</li>
+            <li>cool</li>
+            <li>draw</li>
+            <li>set</li>
+          </ol>
+          <button class="forge-replay" type="button">melt it again</button>
+        </div>
       </div>
     </header>
 
     <section id="problem" class="proj-section" aria-labelledby="problem-title">
       <h2 id="problem-title" class="section-label">The problem</h2>
       <div class="section-body">
-        <p class="statement">Conventional jewellery often relies on predictable geometric forms and traditional settings.</p>
-        <p class="statement-small">This collection explores more expressive, fluid silhouettes that bring movement, individuality, and an artistic character to jewellery.</p>
+        <p class="statement">Conventional jewellery often relies on predictable geometric forms and traditional
+          settings.</p>
+        <p class="statement-small">This collection explores more expressive, fluid silhouettes that bring movement,
+          individuality, and an artistic character to jewellery.</p>
       </div>
     </section>
 
@@ -71,15 +182,19 @@
       <div class="section-body">
         <div class="concept-grid">
           <div>
-            <p class="lead">Inspired by the dramatic movement of volcanic eruptions, this jewellery collection explores the fluidity of molten lava and the organic formations created as it cools and solidifies.</p>
-            <p style="margin-top:1rem">Flowing silhouettes, irregular shapes, and sculptural textures are translated into contemporary jewellery pieces. The collection captures the contrast between the raw power of nature and the elegance of wearable art, creating bold and expressive accessories.</p>
+            <p class="lead">Inspired by the dramatic movement of volcanic eruptions, this jewellery collection explores
+              the fluidity of molten lava and the organic formations created as it cools and solidifies.</p>
+            <p style="margin-top:1rem">Flowing silhouettes, irregular shapes, and sculptural textures are translated
+              into contemporary jewellery pieces. The collection captures the contrast between the raw power of nature
+              and the elegance of wearable art, creating bold and expressive accessories.</p>
           </div>
           <figure class="taped" style="--r:-1.4deg">
             <span class="tape" aria-hidden="true"></span>
             <a data-lightbox href="../img/ignis-moodboard-1600.webp">
-              <img src="../img/ignis-moodboard-800.webp" srcset="../img/ignis-moodboard-800.webp 800w, ../img/ignis-moodboard-1600.webp 1600w"
-                   sizes="(min-width: 900px) 45vw, 90vw" width="800" height="450" loading="lazy"
-                   alt="Ignis moodboard of lava flows and eruptions, tagged texture, flow, sculpture, layering and fragments">
+              <img src="../img/ignis-moodboard-800.webp"
+                srcset="../img/ignis-moodboard-800.webp 800w, ../img/ignis-moodboard-1600.webp 1600w"
+                sizes="(min-width: 900px) 45vw, 90vw" width="800" height="450" loading="lazy"
+                alt="Ignis moodboard of lava flows and eruptions, tagged texture, flow, sculpture, layering and fragments">
             </a>
             <figcaption>inspiration board</figcaption>
           </figure>
@@ -87,49 +202,61 @@
       </div>
     </section>
 
-    <section id="ideation" class="proj-section" aria-labelledby="ideation-title">
+    <section id="ideation" class="proj-section sheet-section" aria-labelledby="ideation-title">
       <h2 id="ideation-title" class="section-label">Ideation</h2>
-      <div class="section-body ignis-groups">
-        <div id="ideation-ring" class="ignis-group">
-          <p class="cluster-label"><span class="tag">ring</span></p>
-          <div class="cluster">
-            <a data-lightbox href="../img/ignis-sketch-ring-1-1600.webp" style="--r:-1.5deg"><img src="../img/ignis-sketch-ring-1-800.webp" width="800" height="1056" loading="lazy" alt="Ring sketches: twisted, flowing bands"></a>
-            <a data-lightbox href="../img/ignis-sketch-ring-2-1600.webp" style="--r:1.5deg"><img src="../img/ignis-sketch-ring-2-800.webp" width="800" height="1049" loading="lazy" alt="More ring sketches with a stone set into a wave"></a>
-          </div>
-        </div>
-        <div id="ideation-earring" class="ignis-group">
-          <p class="cluster-label"><span class="tag">earring</span></p>
-          <div class="cluster">
-            <a data-lightbox href="../img/ignis-sketch-earring-1-1600.webp" style="--r:1deg"><img src="../img/ignis-sketch-earring-1-800.webp" width="800" height="1070" loading="lazy" alt="Earring sketches of dripping, curling forms"></a>
-            <a data-lightbox href="../img/ignis-sketch-earring-2-1600.webp" style="--r:-2deg"><img src="../img/ignis-sketch-earring-2-800.webp" width="800" height="1435" loading="lazy" alt="Earring sketches exploring hooks and drops"></a>
-          </div>
-        </div>
-        <div id="ideation-bracelet" class="ignis-group">
-          <p class="cluster-label"><span class="tag">bracelet</span></p>
-          <div class="cluster">
-            <a data-lightbox href="../img/ignis-sketch-bracelet-1-1600.webp" style="--r:-1deg"><img src="../img/ignis-sketch-bracelet-1-800.webp" width="800" height="1146" loading="lazy" alt="Bracelet sketches with molten, uneven loops"></a>
-            <a data-lightbox href="../img/ignis-sketch-bracelet-2-1600.webp" style="--r:2deg"><img src="../img/ignis-sketch-bracelet-2-800.webp" width="800" height="1141" loading="lazy" alt="More bracelet sketches of open cuffs"></a>
-          </div>
-        </div>
-        <div id="ideation-nosepin" class="ignis-group">
-          <p class="cluster-label"><span class="tag">nose pin</span><span class="note" style="--note-rot:-2deg">small, but still molten.</span></p>
-          <div class="cluster">
-            <a data-lightbox href="../img/ignis-sketch-nosepin-1-1600.webp" style="--r:1.5deg"><img src="../img/ignis-sketch-nosepin-1-800.webp" width="800" height="1655" loading="lazy" alt="Nose pin sketches of tiny flowing shapes"></a>
-            <a data-lightbox href="../img/ignis-sketch-nosepin-2-1600.webp" style="--r:-1.5deg"><img src="../img/ignis-sketch-nosepin-2-800.webp" width="800" height="1043" loading="lazy" alt="More nose pin sketches"></a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section id="process" class="proj-section" aria-labelledby="process-title">
-      <h2 id="process-title" class="section-label">Renders</h2>
       <div class="section-body">
-        <p class="note" style="--note-rot:-2deg">white ink on grey, stone in orange.</p>
-        <div class="filmstrip" tabindex="0" role="region" aria-label="Marker renders, scrolls sideways">
-          <a data-lightbox href="../img/ignis-render-1-1600.webp"><img src="../img/ignis-render-1-800.webp" width="373" height="384" loading="lazy" style="--max-h:420px" alt="Rendered earrings in white on grey paper with orange stones"></a>
-          <a data-lightbox href="../img/ignis-render-2-1600.webp"><img src="../img/ignis-render-2-800.webp" width="361" height="384" loading="lazy" style="--max-h:420px" alt="Rendered ring on a sketched hand, with a bracelet"></a>
-          <a data-lightbox href="../img/ignis-render-3-1600.webp"><img src="../img/ignis-render-3-800.webp" width="384" height="384" loading="lazy" style="--max-h:420px" alt="Rendered bracelet and ring in white with orange stones"></a>
-          <a data-lightbox href="../img/ignis-render-4-1600.webp"><img src="../img/ignis-render-4-800.webp" width="512" height="428" loading="lazy" style="--max-h:460px" alt="Rendered nose pin and small pieces on grey paper"></a>
+        <p class="cluster-label"><span class="note" style="--note-rot:-2deg; max-width:34ch; text-wrap:balance">drawn
+            loose, then rendered: white ink on grey, stone in orange.</span></p>
+      </div>
+      <!-- each piece: its two sketch pages, loose on the left, and the marker render they became on the right -->
+      <div class="pairings">
+        <div id="ideation-ring" class="pairing" data-reveal>
+          <p class="sheets-tag"><span class="tag">ring</span></p>
+          <div class="pairing-sketches">
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-ring-1-1600.webp" style="--turn:90deg; --r:-1.5deg; --k:1.32">
+              <span class="leaf"><img src="../img/ignis-sketch-ring-1-800.webp" width="800" height="1056" loading="lazy" alt="Ring sketches: twisted, flowing bands"></span></a>
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-ring-2-1600.webp" style="--turn:90deg; --r:1.5deg; --k:1.311">
+              <span class="leaf"><img src="../img/ignis-sketch-ring-2-800.webp" width="800" height="1049" loading="lazy" alt="More ring sketches with a stone set into a wave"></span></a>
+          </div>
+          <a class="pairing-photo render" data-lightbox href="../img/ignis-render-2-1600.webp">
+            <img src="../img/ignis-render-2-800.webp" width="361" height="384" loading="lazy"
+              alt="Rendered ring on a sketched hand, beside a wave band set with small stones and an orange stone"></a>
+        </div>
+        <div id="ideation-earring" class="pairing" data-reveal>
+          <p class="sheets-tag"><span class="tag">earring</span></p>
+          <div class="pairing-sketches">
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-earring-1-1600.webp" style="--turn:-90deg; --r:1deg; --k:1.337">
+              <span class="leaf"><img src="../img/ignis-sketch-earring-1-800.webp" width="800" height="1070" loading="lazy" alt="Earring sketches of dripping, curling forms"></span></a>
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-earring-2-1600.webp" style="--turn:-90deg; --r:-2deg; --k:1.794">
+              <span class="leaf"><img src="../img/ignis-sketch-earring-2-800.webp" width="800" height="1435" loading="lazy" alt="Earring sketches exploring hooks and drops"></span></a>
+          </div>
+          <a class="pairing-photo render" data-lightbox href="../img/ignis-render-1-1600.webp">
+            <img src="../img/ignis-render-1-800.webp" width="373" height="384" loading="lazy"
+              alt="Rendered earrings in white on grey paper with orange stones"></a>
+        </div>
+        <div id="ideation-bracelet" class="pairing" data-reveal>
+          <p class="sheets-tag"><span class="tag">bracelet</span></p>
+          <div class="pairing-sketches">
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-bracelet-1-1600.webp" style="--turn:-90deg; --r:-1deg; --k:1.433">
+              <span class="leaf"><img src="../img/ignis-sketch-bracelet-1-800.webp" width="800" height="1146" loading="lazy" alt="Bracelet sketches with molten, uneven loops"></span></a>
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-bracelet-2-1600.webp" style="--turn:90deg; --r:2deg; --k:1.426">
+              <span class="leaf"><img src="../img/ignis-sketch-bracelet-2-800.webp" width="800" height="1141" loading="lazy" alt="More bracelet sketches of open cuffs"></span></a>
+          </div>
+          <a class="pairing-photo render" data-lightbox href="../img/ignis-render-3-1600.webp">
+            <img src="../img/ignis-render-3-800.webp" width="384" height="384" loading="lazy"
+              alt="Rendered bracelet with a twisted band and two orange stones, in white on grey paper"></a>
+        </div>
+        <div id="ideation-nosepin" class="pairing" data-reveal>
+          <p class="sheets-tag"><span class="tag">nose pin</span><span class="note" style="--note-rot:-2deg">small, but still molten.</span></p>
+          <div class="pairing-sketches">
+            <a class="sheet is-turned" data-lightbox href="../img/ignis-sketch-nosepin-1-1600.webp" style="--turn:-90deg; --r:1.5deg; --k:2.069; --w:60%">
+              <span class="leaf"><img src="../img/ignis-sketch-nosepin-1-800.webp" width="800" height="1655" loading="lazy" alt="Nose pin sketches of tiny flowing shapes"></span></a>
+            <a class="sheet" data-lightbox href="../img/ignis-sketch-nosepin-2-1600.webp" style="--r:-1.5deg; --w:34%; --ws:52%">
+              <span class="leaf"><img src="../img/ignis-sketch-nosepin-2-800.webp" width="800" height="1043" loading="lazy" alt="More nose pin sketches"></span></a>
+          </div>
+          <a class="pairing-photo render" data-lightbox href="../img/ignis-render-4-1600.webp">
+            <img src="../img/ignis-render-4-800.webp" width="512" height="428" loading="lazy"
+              alt="Rendered nose pins: a wire hook over a wave set with small stones and an orange stone"></a>
         </div>
       </div>
     </section>
@@ -137,17 +264,26 @@
     <section id="final" class="proj-section" aria-labelledby="final-title">
       <h2 id="final-title" class="section-label">The collection</h2>
       <div class="section-body">
-        <div class="showcase">
-          <a class="showcase-main" data-lightbox href="../img/ignis-final-earring-worn-1600.webp">
+        <div class="ignis-collection">
+          <a class="ic-earring" data-lightbox href="../img/ignis-final-earring-worn-1600.webp">
             <img src="../img/ignis-final-earring-worn-800.webp" width="538" height="720" loading="lazy"
-                 alt="The Ignis earring worn: a silver flowing shape holding an orange heart-shaped stone">
+              alt="The Ignis earring worn: a silver flowing shape holding an orange heart-shaped stone">
           </a>
-          <div class="showcase-side ignis-side">
-            <a data-lightbox href="../img/ignis-final-ring-1600.webp"><img src="../img/ignis-final-ring-800.webp" width="692" height="519" loading="lazy" alt="The Ignis ring worn: a silver wave with a line of small stones and an orange stone"></a>
-            <a data-lightbox href="../img/ignis-final-bracelet-1600.webp"><img src="../img/ignis-final-bracelet-800.webp" srcset="../img/ignis-final-bracelet-800.webp 800w, ../img/ignis-final-bracelet-1600.webp 807w" sizes="(min-width: 700px) 30vw, 92vw" width="800" height="600" loading="lazy" alt="The Ignis bracelet worn on a wrist, with orange stones set in a flowing silver band"></a>
-            <a data-lightbox href="../img/ignis-final-nosepin-1600.webp"><img src="../img/ignis-final-nosepin-800.webp" width="538" height="720" loading="lazy" alt="The Ignis nose pin worn: a curling silver form with an orange stone"></a>
-            <a data-lightbox href="../img/ignis-final-earring-1600.webp"><img src="../img/ignis-final-earring-800.webp" width="774" height="1135" loading="lazy" alt="The Ignis earring on its own, showing the hook and stones"></a>
-          </div>
+          <a class="ic-ring" data-lightbox href="../img/ignis-final-ring-1600.webp"><img src="../img/ignis-final-ring-800.webp"
+              width="692" height="519" loading="lazy"
+              alt="The Ignis ring worn: a silver wave with a line of small stones and an orange stone"></a>
+          <a class="ic-bracelet" data-lightbox href="../img/ignis-final-bracelet-1600.webp"><img
+              src="../img/ignis-final-bracelet-800.webp"
+              srcset="../img/ignis-final-bracelet-800.webp 800w, ../img/ignis-final-bracelet-1600.webp 807w"
+              sizes="(min-width: 560px) 45vw, 92vw" width="800" height="600" loading="lazy"
+              alt="The Ignis bracelet worn on a wrist, with orange stones set in a flowing silver band"></a>
+          <a class="ic-nosepin" data-lightbox href="../img/ignis-final-nosepin-1600.webp"><img src="../img/ignis-final-nosepin-800.webp"
+              width="538" height="720" loading="lazy"
+              alt="The Ignis nose pin worn: a curling silver form with an orange stone"></a>
+          <!-- <a data-lightbox href="../img/ignis-final-nosepin-studio-1600.webp">
+            <img src="../img/ignis-final-nosepin-studio-800.webp" width="774" height="1135" loading="lazy"
+              alt="The Ignis nose pin on its own, showing the hook and stones">
+          </a> -->
         </div>
       </div>
     </section>
@@ -157,8 +293,11 @@
     <a class="back" href="../index.html#work">back to the bench</a>
     <a class="next" href="kura-kura.html">
       <span class="tag">next: 05/ product design</span>
-      <span class="next-title">Kura Kura <svg class="hand-arrow" viewBox="0 0 48 20" aria-hidden="true"><path d="M2 11c10-2 24-2 40-1M34 3c3 3 6 5 9 7-3 2-6 5-8 8"/></svg></span>
+      <span class="next-title">Kura Kura <svg class="hand-arrow" viewBox="0 0 48 20" aria-hidden="true">
+          <path d="M2 11c10-2 24-2 40-1M34 3c3 3 6 5 9 7-3 2-6 5-8 8" />
+        </svg></span>
     </a>
   </nav>
 </body>
+
 </html>

@@ -173,6 +173,7 @@ body.mat { background-attachment: local; }
   .bench-object:nth-of-type(even) { margin-top: 5rem; }
   .bench-object[data-slug="ignis"] .bench-sticker { width: 34%; margin-inline-start: 18%; }
   .bench-object[data-slug="avanti"] .bench-sticker { width: 60%; }
+  .bench-object[data-slug="kura-kura"] .bench-sticker { width: 58%; }
 }
 
 /* narrow: a pile, alternating sides, with one running stitch down the left */
@@ -183,6 +184,7 @@ body.mat { background-attachment: local; }
   .bench-object .bench-sticker { --r: clamp(-3deg, var(--r), 3deg); }
   .bench-object[data-slug="ignis"] .bench-sticker { width: 40%; }
   .bench-object[data-slug="avanti"] .bench-sticker { width: 64%; }
+  .bench-object[data-slug="kura-kura"] .bench-sticker { width: 62%; }
   .bench-label { min-width: 0; }
 }
 

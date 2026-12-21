@@ -10,7 +10,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 IMG = os.path.join(ROOT, "img")
 
-from prep_images import MAPPING, PDF_MAPPING  # noqa: E402
+from prep_images import MAPPING, PDF_MAPPING, NOSEPIN_CUT_BOX  # noqa: E402
 
 CUTOUT = re.compile(r"sticker|sketch|mockup|wordmark|polaroid|collage|cutout")
 
@@ -19,7 +19,8 @@ def out(name, size):
     return os.path.join(IMG, f"{name}-{size}.webp")
 
 
-ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["kura-sticker", "mycela-hero-cutout", "avanti-dieline-face"]
+ALL_NAMES = sorted(set(MAPPING) | set(PDF_MAPPING)) + ["mycela-hero-cutout", "avanti-dieline-face",
+                                                    "ignis-nosepin-cutout"]
 
 
 class TestImages(unittest.TestCase):
@@ -48,6 +49,20 @@ class TestImages(unittest.TestCase):
             im = Image.open(out(name, 800))
             self.assertEqual(im.mode, "RGBA", name)
             self.assertLess(im.getpixel((0, 0))[3], 20, name)
+
+    def test_ignis_nosepin_cutout(self):
+        # the owner's cutout of the studio photo, cropped to a fixed box so the hero SVG can place it in photo coordinates
+        im = Image.open(out("ignis-nosepin-cutout", 800))
+        x0, y0, x1, y1 = NOSEPIN_CUT_BOX
+        self.assertEqual(im.size, (x1 - x0, y1 - y0))
+        at = lambda x, y: im.getpixel((x - x0, y - y0))[3]  # alpha at a point of the 774x1135 photo
+        self.assertGreater(at(444, 652), 240)   # the carnelian
+        self.assertGreater(at(330, 660), 240)   # solid body left of the stone (grey silver, felt-like)
+        self.assertGreater(at(560, 450), 240)   # the top lobe
+        self.assertGreater(at(426, 390), 200)   # the hook wire
+        self.assertLess(at(330, 480), 10)       # felt under the hook's arch
+        self.assertLess(at(300, 760), 10)       # floor shadow under the band
+        self.assertLess(at(540, 700), 10)       # felt right of the bezel
 
     def test_avanti_dieline_face(self):
         im = Image.open(out("avanti-dieline-face", 800)).convert("RGB")
@@ -82,11 +97,14 @@ class TestImages(unittest.TestCase):
         self.assertLess(im.getpixel((2, h - 2))[3], 20)  # bottom-left corner, no floor
         self.assertLess(im.getpixel((w - 3, h - 2))[3], 20)  # bottom-right corner, no floor
 
-    def test_kura_sticker_has_white_rim(self):
+    def test_kura_sticker_is_black_backpack(self):
         im = Image.open(out("kura-sticker", 800)).convert("RGBA")
-        px = list(im.getdata())
-        white = sum(1 for r, g, b, a in px if r > 240 and g > 240 and b > 240 and a > 200)
-        self.assertGreaterEqual(white / len(px), 0.03)
+        w, h = im.size
+        self.assertLess(w, h)  # portrait backpack, not the old landscape oval
+        self.assertLess(im.getpixel((w - 3, 3))[3], 20)  # top-right corner is clear
+        r, g, b, a = im.getpixel((int(w * .45), int(h * .55)))  # body of the bag
+        self.assertGreater(a, 235)
+        self.assertLess(max(r, g, b), 60)
 
     def test_originals_untouched(self):
         entries = os.listdir(os.path.join(ROOT, "assets"))

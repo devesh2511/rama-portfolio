@@ -81,12 +81,13 @@ MAPPING = {
     "ignis-sketch-bracelet-2": "bracelet id2.png",
     "ignis-sketch-nosepin-1": "nath id1.png",
     "ignis-sketch-nosepin-2": "nath id2.png",
-    "ignis-final-earring": "portfolio (12).png",
+    "ignis-final-nosepin-studio": "portfolio (12).png",  # the nose pin on grey felt (not an earring)
     "ignis-final-earring-worn": "portfolio (13).png",
     "ignis-final-ring": "portfolio (14).png",
     "ignis-final-bracelet": "portfolio (15).png",
     "ignis-final-nosepin": "portfolio (16).png",
     # 5. Kura Kura
+    "kura-sticker": "Harmonium sticker.png",
     "kura-sketch-backpack-1": "bagpack id1.png",
     "kura-sketch-backpack-2": "bagpack id2.png",
     "kura-sketch-shoe": "shoe id1.png",
@@ -99,6 +100,15 @@ MAPPING = {
     "kura-fold-3": "portfolio (30).png",
     "kura-final-wide": "portfolio (31).png",
     "kura-final-shoes": "portfolio (32).png",
+    "kura-moodboard": "inspiration board - kura kura.png",
+    # ideation cutouts (owner-supplied transparent PNGs): calico toiles and paper fold studies
+    "kura-mockup-calico-1": "0b479d66-b06a-4aa0-bf81-e90f8923beb6-cutout (1).png",
+    "kura-mockup-calico-2": "2d7620d0-4044-43bf-b987-b3978cbf4283-cutout.png",
+    "kura-mockup-calico-3": "image-cutout.png",
+    "kura-mockup-paper-1": "image-cutout (1).png",
+    "kura-mockup-paper-2": "cac432c9-db03-4f64-ab52-f71282b50a93-cutout.png",
+    "kura-mockup-paper-3": "94d1df30-8b84-41ac-ba85-2749d3819264-cutout.png",
+    "kura-mockup-paper-4": "876ffdd9-4dbe-470a-b438-383bae2ca4a4-cutout.png",
 }
 for i, n in enumerate(range(17, 28), start=1):
     MAPPING[f"kura-mat-{i:02d}"] = f"portfolio ({n}).png"
@@ -204,25 +214,6 @@ def make_sticker(im, rim_px):
     return out.crop(bbox)
 
 
-def make_oval_sticker(im, upscale=2):
-    """Oval paper die-cut: sketch on white paper, thin ink-free rim, soft shadow."""
-    paper = Image.new("RGBA", im.size, (255, 255, 255, 255))
-    paper.alpha_composite(im.convert("RGBA"))
-    paper = paper.resize((im.width * upscale, im.height * upscale), Image.LANCZOS)
-    w, h = paper.size
-    pad = 40
-    size = (w + pad * 2, h + pad * 2)
-    mask = Image.new("L", size, 0)
-    ImageDraw.Draw(mask).ellipse((pad - 18, pad - 30, pad + w + 18, pad + h + 30), fill=255)
-    shadow = mask.filter(ImageFilter.GaussianBlur(10)).point(lambda v: int(v * 0.28))
-    out = Image.new("RGBA", size, (0, 0, 0, 0))
-    out.paste(Image.new("RGBA", size, (28, 26, 22, 255)), (0, 10), shadow)
-    body = Image.new("RGBA", size, (255, 255, 255, 255))
-    body.alpha_composite(paper, (pad, pad))
-    out.paste(body, (0, 0), mask)
-    return out.crop(out.getchannel("A").getbbox())
-
-
 def make_bag_cutout(im):
     """Key out the pale studio wall and floor around the Mycela hobo bag ("portfolio (9).png")."""
     rgb = im.convert("RGB")
@@ -268,6 +259,11 @@ def make_bag_cutout(im):
     out = rgb.copy()
     out.putalpha(alpha)
     return trim(out)
+
+
+# The Ignis nose pin cutout for the hero's forge sequence: the owner's cutout of "portfolio (12).png" (same
+# 774x1135 framing), cropped to a fixed box so the hero SVG can place it in the photo's own coordinates.
+NOSEPIN_CUT_BOX = (20, 375, 612, 765)
 
 
 def trim(im, margin=0.02):
@@ -357,7 +353,7 @@ def main(only=None):
             im = erase_junk(im, SCAN_JUNK[name])
         elif any(k in name for k in KEEP_ALPHA):
             im = im.convert("RGBA")
-        if "sticker" in name or "sketch" in name or "hero-cutout" in name:
+        if "sticker" in name or "sketch" in name or "hero-cutout" in name or name.startswith("kura-mockup"):
             im = trim(im)
         save_sizes(im, name)
         print("ok", name)
@@ -365,6 +361,10 @@ def main(only=None):
         src = ImageOps.exif_transpose(Image.open(os.path.join(SRC, "portfolio (9).png")))
         save_sizes(make_bag_cutout(src), "mycela-hero-cutout")
         print("ok mycela-hero-cutout")
+    if not only or "ignis-nosepin-cutout" in only:
+        src = Image.open(os.path.join(SRC, "portfolio (12)-cutout.png")).convert("RGBA")
+        save_sizes(src.crop(NOSEPIN_CUT_BOX), "ignis-nosepin-cutout")
+        print("ok ignis-nosepin-cutout")
     if not only or "avanti-dieline-face" in only:
         # Label face of the truck-art "Top Box Wrapper" dieline (PDF p.17), twice the size of assets/avarth/portfolio (37).png.
         import pypdf
@@ -373,12 +373,8 @@ def main(only=None):
         face = wrap.crop((999, 298, 1290, 590))
         save_sizes(face.resize((face.width * 2, face.height * 2), Image.LANCZOS), "avanti-dieline-face")
         print("ok avanti-dieline-face")
-    if only and "kura-sticker" not in only:
+    if only:
         return
-    # The shell-like dome sketch on bagpack id2 is the cleanest single motif.
-    src = ImageOps.exif_transpose(Image.open(os.path.join(SRC, "bagpack id2.png")))
-    save_sizes(make_oval_sticker(src.crop((160, 420, 680, 840))), "kura-sticker")
-    print("ok kura-sticker")
     print("\nMaterial labels:")
     for k, v in MATERIAL_LABELS.items():
         print(f"  {k}: {v}")

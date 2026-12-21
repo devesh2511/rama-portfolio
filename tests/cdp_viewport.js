@@ -370,6 +370,49 @@ async function main() {
   const disk = await evaluate("document.querySelector('.fold-stage').className");
   check("avanti fold plays from disk", /is-done/.test(disk), disk);
 
+  // 6. Ignis: lava cools into the ingot and is drawn into the nose pin, which stays, with no backdrop
+  // "piece" is 1 when the finished nose pin shows: body drawn in, wire drawn, stone set, no hot tint, no lava
+  const forgeState = `(() => { const q = (s) => getComputedStyle(document.querySelector(s));
+    const piece = [...document.querySelectorAll('.forge-spine, .forge-wire')].every((p) => parseFloat(getComputedStyle(p).strokeDashoffset) === 0)
+      && q('.forge-stone').opacity === '1' && q('.forge-body-hot').opacity === '0' && q('.forge-ingot').display === 'none'
+      && q('.forge-final').opacity === '1' && q('.forge-wire-g').opacity === '0';
+    return { cls: document.querySelector('.forge-stage').className, photo: piece ? 1 : 0,
+      backdrop: !!document.querySelector('.forge-bg, .forge-photo, .forge-glow'),
+      replay: q('.forge-replay').visibility }; })()`;
+  for (const [w, h] of [[320, 640], [375, 667], [1440, 900]]) {
+    await viewport(w, h);
+    await go("/work/ignis.html", 50);
+    const run = await evaluate(`new Promise((res) => {
+      let wide = 0, early = 1; const t0 = Date.now();
+      (function tick() {
+        wide = Math.max(wide, document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        // the finished stone must stay hidden until the set (no flash of the finished piece before the pour)
+        if (Date.now() - t0 < 2500) early = Math.min(early, getComputedStyle(document.querySelector('.forge-stone')).opacity === '0' ? 1 : 0);
+        if (Date.now() - t0 < 5600) setTimeout(tick, 40);
+        else res(Object.assign({ wide, early }, ${forgeState}));
+      })();
+    })`);
+    check(`ignis forge ends on the finished piece at ${w}x${h}`, /is-done/.test(run.cls) && run.photo === 1 && !run.backdrop && run.replay === "visible" && run.early === 1, JSON.stringify(run));
+    check(`ignis forge never scrolls sideways at ${w}x${h}`, run.wide === 0, "overflow " + run.wide + "px");
+  }
+  // replaying mid-pour restarts cleanly and still ends on the photo
+  const again = await evaluate(`new Promise((res) => {
+    const b = document.querySelector('.forge-replay'); b.focus(); b.click();
+    setTimeout(() => { b.click(); setTimeout(() => res(Object.assign({ focus: document.activeElement === b }, ${forgeState})), 4600); }, 600);
+  })`);
+  check("ignis replay mid-pour ends on the finished piece and keeps focus", /is-done/.test(again.cls) && !/is-pour/.test(again.cls) && again.photo === 1 && again.focus, JSON.stringify(again));
+  // from disk: the forge still plays (no fetch, modules or pixel reads)
+  await send("Page.navigate", { url: "file:///" + require("path").resolve(__dirname, "../work/ignis.html").replace(/\\/g, "/") });
+  await sleep(5600);
+  const forgeDisk = await evaluate(forgeState);
+  check("ignis forge plays from disk", /is-done/.test(forgeDisk.cls) && forgeDisk.photo === 1, JSON.stringify(forgeDisk));
+  // reduced motion: no forge, the photo is there at once
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  await go("/work/ignis.html", 600);
+  const still = await evaluate(forgeState);
+  check("ignis shows the finished piece at once with reduced motion", still.photo === 1 && !/is-pour/.test(still.cls), JSON.stringify(still));
+  await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "no-preference" }] });
+
 
   let failed = 0;
   for (const r of results) {

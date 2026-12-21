@@ -285,12 +285,17 @@ class TestProjects(unittest.TestCase):
 
             hero = root.find_all(has_class("project-hero"))
             self.assertTrue(hero, page)
-            vt = [im for im in hero[0].find_all(by_tag("img")) if f"view-transition-name:vt-{slug}" in style_of(im)]
+            # the hero image, or the animated stage that stands in for it
+            vt = [n for n in hero[0].iter() if f"view-transition-name:vt-{slug}" in style_of(n)]
             self.assertEqual(len(vt), 1, page)
 
             order = [n.attrs["id"] for n in root.iter() if n.tag == "section" and n.attrs.get("id") in SECTIONS + ["materials"]]
-            expected = SECTIONS + (["materials"] if slug == "kura-kura" else [])
+            # ideation and process may be merged or dropped, but at least one stays, and the order holds
+            expected = [s for s in SECTIONS if s in order] + (["materials"] if slug == "kura-kura" else [])
             self.assertEqual(order, expected, page)
+            for s in ("problem", "concept", "final"):
+                self.assertIn(s, order, page)
+            self.assertTrue({"ideation", "process"} & set(order), page)
 
             i = SLUGS.index(slug)
             nav = root.find_all(has_class("project-nav"))[0]
@@ -415,11 +420,39 @@ class TestProjects(unittest.TestCase):
         ids = ids_in("work/ignis.html")
         for g in ("ideation-ring", "ideation-earring", "ideation-bracelet", "ideation-nosepin"):
             self.assertIn(g, ids)
-        lava = root.find_all(has_class("lava"))
-        self.assertTrue(lava)
-        self.assertTrue([n for n in lava[0].iter() if n.tag == "filter" and n.attrs.get("id") == "goo"])
-        for f in ("earring", "earring-worn", "ring", "bracelet", "nosepin"):
+        for f in ("nosepin-studio", "earring-worn", "ring", "bracelet", "nosepin"):
             self.assertIn(f"ignis-final-{f}-", src)
+        # the studio shot is the nose pin (same piece as the worn nose pin photo), not an earring
+        self.assertNotRegex(src, r"ignis-final-earring-(800|1600)")
+        for n in root.iter():
+            href = n.attrs.get("src", "") + n.attrs.get("href", "")
+            if "nosepin" in href:
+                label = (n.attrs.get("alt", "") + n.attrs.get("aria-label", "")).lower()
+                self.assertNotIn("earring", label, href)
+
+    def test_ignis_forge_hero(self):
+        root = parse("work/ignis.html")
+        hero = root.find_all(has_class("project-hero"))[0]
+        self.assertFalse(hero.find_all(has_class("lava-stage")), "old lava hero still there")
+        stages = hero.find_all(has_class("forge-stage"))
+        self.assertEqual(len(stages), 1)
+        stage = stages[0]
+        self.assertIn("vt-ignis", stage.attrs.get("style", ""))
+        svg = [n for n in stage.iter() if n.tag == "svg" and "forge" in n.classes()][0]
+        self.assertEqual(svg.attrs.get("role"), "img")
+        self.assertIn("nose pin", svg.attrs.get("aria-label", ""))
+        hrefs = [n.attrs.get("href", "") for n in svg.iter() if n.tag == "image"]
+        self.assertTrue(any("ignis-final-nosepin-studio-" in h for h in hrefs))
+        self.assertTrue(any("ignis-nosepin-cutout-" in h for h in hrefs))
+        final = [n for n in svg.iter() if n.tag == "image" and "forge-final" in n.classes()]
+        self.assertTrue(final and "ignis-nosepin-cutout-" in final[0].attrs.get("href", ""), "ends on the owner's cutout")
+        self.assertTrue([n for n in svg.iter() if n.tag == "filter" and n.attrs.get("id") == "goo"])
+        self.assertTrue(svg.find_all(has_class("forge-ingot")))
+        wire = [n for n in svg.iter() if n.tag == "path" and "forge-wire" in n.classes()]
+        self.assertTrue(wire and wire[0].attrs.get("pathlength", wire[0].attrs.get("pathLength")) == "1")
+        self.assertTrue(svg.find_all(has_class("forge-stone")))
+        self.assertGreaterEqual(len(svg.find_all(has_class("forge-glint"))), 8)
+        self.assertTrue(hero.find_all(lambda n: n.tag == "button" and "forge-replay" in n.classes()))
 
     def test_kura_content(self):
         self.assertTrue(os.path.exists(os.path.join(ROOT, "work/kura-kura.html")), "work/kura-kura.html missing")
