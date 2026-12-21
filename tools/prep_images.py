@@ -45,6 +45,7 @@ MAPPING = {
     "orika-moodboard": "2.png",
     "orika-sticker": "Orika sticker.png",
     "orika-final": "portfolio (10).png",
+    "orika-hero-cutout": "orika-final-cutout.png",  # portfolio (10) with wall and table removed (rembg u2net)
     "orika-sketch-1": "cac432c9-db03-4f64-ab52-f71282b50a93-cutout.png",
     "orika-sketch-2": "94d1df30-8b84-41ac-ba85-2749d3819264-cutout.png",
     "orika-sketch-3": "image-cutout (1).png",
@@ -326,7 +327,7 @@ def main(only=None):
             im = erase_junk(im, SCAN_JUNK[name])
         elif any(k in name for k in KEEP_ALPHA):
             im = im.convert("RGBA")
-        if "sticker" in name or "sketch" in name:
+        if "sticker" in name or "sketch" in name or "hero-cutout" in name:
             im = trim(im)
         save_sizes(im, name)
         print("ok", name)

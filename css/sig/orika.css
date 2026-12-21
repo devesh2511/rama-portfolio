@@ -1,6 +1,35 @@
 /* Orika: a Yoshimura panel that compresses and expands as you scroll, with a photo flip-book beside it. */
 
-.orika-hero { width: min(100%, 420px); justify-self: center; }
+.orika-hero { width: min(100%, 250px, 52vw); justify-self: center; }
+
+/* the case alone on the paper, with a soft contact shadow where it stands */
+.orika-cutout {
+  display: block;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 14px 18px rgba(40, 30, 10, .22));
+  transform-origin: 50% 96%;
+  /* it breathes once, pressed flat and springing back; it waits out the 450ms page morph */
+  animation: orika-breathe 900ms cubic-bezier(.45, 0, .2, 1) 520ms;
+  transition: scale 420ms var(--ease-thud);
+  -webkit-tap-highlight-color: transparent;
+}
+@keyframes orika-breathe {
+  0%   { scale: 1 1; }
+  38%  { scale: 1.015 .92; }
+  72%  { scale: .997 1.015; }
+  100% { scale: 1 1; }
+}
+/* press it and it gives a little: hover with a pointer, a held tap on touch screens */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .orika-cutout:hover { scale: 1 .96; }
+}
+@media (hover: none) and (prefers-reduced-motion: no-preference) {
+  .orika-cutout:active { scale: 1 .96; }
+}
+
+/* the last section's label sits right on top of the dark fold band */
+.orika-case-head { padding-bottom: clamp(1.25rem, 2.5vw, 2rem); }
 
 .fold-stage {
   position: relative;

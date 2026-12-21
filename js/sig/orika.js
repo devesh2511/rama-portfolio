@@ -28,6 +28,10 @@
   }
 
   document.addEventListener("DOMContentLoaded", function () {
+    // iOS Safari only applies :active when the element has a touch listener; the hero case uses it to press in
+    var heroPrint = document.querySelector(".orika-cutout");
+    if (heroPrint) heroPrint.addEventListener("touchstart", function () {}, { passive: true });
+
     var stage = document.querySelector(".fold-stage");
     if (!stage) return;
     var panel = stage.querySelector(".fold-panel");
