@@ -157,6 +157,15 @@ body.mat { background-attachment: local; }
 .tag-rack .tag:nth-child(3n+1) { transform: rotate(-1.5deg); }
 .tag-rack .tag:nth-child(3n+2) { transform: rotate(1deg); }
 
+/* desktop: the whole sheet at 85%, as one piece, so its proportions hold (phones and tablets keep full size) */
+@media (min-width: 1100px) {
+  .intro { padding-block: clamp(3.8rem, 6vw, 6rem) clamp(2.55rem, 5.1vw, 4.25rem); }
+  .sheet {
+    --step--1: .9rem; /* the small mono text stays about 12px after the zoom */
+    zoom: .85;
+    width: 85%;
+  }
+}
 /* medium: tools take the full width under experience and education */
 @media (max-width: 1099.98px) {
   .sheet-exp { grid-column: 1 / span 6; }
