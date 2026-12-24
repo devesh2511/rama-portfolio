@@ -193,11 +193,9 @@
 .kc-head .note { color: var(--sindoor); max-width: 36ch; }
 .kc-head .tag { color: var(--kura); }
 
-.kura-shoebag { grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: start; }
+.kura-shoebag { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); align-items: center; }
 .kura-shoebag .kc-head { grid-column: 1 / -1; }
-.kura-shoebag .kp-main { grid-column: 1 / span 8; }
-.kura-shoebag .kp-side { grid-column: 9 / -1; margin-top: clamp(2rem, 8vw, 7rem); transform: rotate(2deg); }
-.kura-shoebag img { width: 100%; background: #fff; padding: .4rem; box-shadow: 0 12px 26px rgba(30, 42, 68, .2); }
+.kura-shoebag img { display: block; width: 100%; height: auto; background: #fff; padding: .4rem; box-shadow: 0 12px 26px rgba(30, 42, 68, .2); }
 
 .kb-steps {
   list-style: none;
@@ -225,8 +223,6 @@
   .shell-inner { grid-template-columns: 1fr; grid-template-rows: auto auto; align-content: center; gap: 1rem; }
   .shell-frames { width: min(52vw, 200px); }
   .kura-problems { grid-template-columns: 1fr; }
-  .kura-shoebag .kp-main { grid-column: 1 / -1; }
-  .kura-shoebag .kp-side { grid-column: 4 / -1; margin-top: -1.5rem; }
 }
 
 /* short screens (landscape phones): no pinning; the shell closes as it passes, photos side by side */
