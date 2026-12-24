@@ -172,6 +172,13 @@ SCAN_JUNK = {
     "mycela-sketch-4": [(0.07, 0.915, 0.45, 0.95), (0.89, 0.92, 0.93, 0.95)],
 }
 
+# The headphones figure above the lettering in homesketch.png, left out of the hero at the owner's request.
+# Fractional boxes like SCAN_JUNK, stepped around the letter tops.
+WORDMARK_FIGURE = [
+    (0.147, 0, 0.363, 0.312), (0.158, 0.31, 0.363, 0.3525), (0.325, 0.35, 0.363, 0.357),
+    (0.158, 0.35, 0.24, 0.372), (0.158, 0.37, 0.21, 0.400),
+]
+
 
 def erase_junk(im, boxes):
     """Make the given fractional boxes fully transparent."""
@@ -356,6 +363,9 @@ def main(only=None):
             im = erase_junk(im, SCAN_JUNK[name])
         elif any(k in name for k in KEEP_ALPHA):
             im = im.convert("RGBA")
+        if name == "home-wordmark":
+            im = erase_junk(im, WORDMARK_FIGURE)
+            im = im.crop(im.getchannel("A").getbbox())
         if "sticker" in name or "sketch" in name or "hero-cutout" in name or name.startswith("kura-mockup"):
             im = trim(im)
         save_sizes(im, name)

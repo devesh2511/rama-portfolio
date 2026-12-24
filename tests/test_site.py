@@ -245,6 +245,15 @@ class TestBench(unittest.TestCase):
         for s in ("Footwear Design & Development Institute", "THE PAR LIFE", "VERO MODA", "AVARTH", "Rhino"):
             self.assertIn(s, about)
 
+    def test_intro_and_about_are_one_section(self):
+        # merged at the owner's request: photo, wordmark, name and CV share one sheet, before the work
+        sheet = [n for n in self.root.iter() if n.attrs.get("id") == "about"][0]
+        self.assertEqual(len(sheet.find_all(by_tag("h1"))), 1)
+        self.assertTrue(sheet.find_all(has_class("polaroid")))
+        self.assertEqual(len(self.root.find_all(has_class("sheet"))), 1)
+        ids = [n.attrs["id"] for n in self.root.iter() if n.attrs.get("id")]
+        self.assertLess(ids.index("about"), ids.index("work"))
+
     def test_contact_links_are_real(self):
         contact = [n for n in self.root.iter() if n.attrs.get("id") == "contact"][0]
         hrefs = {a.attrs.get("href") for a in contact.find_all(by_tag("a"))}
